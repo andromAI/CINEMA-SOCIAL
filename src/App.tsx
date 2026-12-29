@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import AuthModal from './AuthModal';
+import { supabase } from './supabase';
 import { Bell, Bookmark, Clapperboard, Compass, Film, Flame, Heart, Home, Menu, MessageCircle, Play, Plus, Search, Send, Sparkles, Star, Tv, Users, X } from 'lucide-react';
 import { getNowPlaying, getTrending, imageUrl, searchMedia } from './api';
 import type { FeedPost, MediaItem } from './types';
@@ -30,7 +33,15 @@ export default function App() {
   const [saved, setSaved] = useState<number[]>([]);
   const [selected, setSelected] = useState<MediaItem | null>(null);
   const [notice, setNotice] = useState('');
+  const [authOpen, setAuthOpen] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
 
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    return () => listener.subscription.unsubscribe();
+  }, []);
   useEffect(() => {
     getTrending().then(setTrending).catch(() => undefined);
     getNowPlaying().then(setNowPlaying).catch(() => undefined);
@@ -70,7 +81,7 @@ export default function App() {
     </aside>
 
     <main className="main-content" id="top">
-      <header className="topbar"><div className="mobile-brand"><Clapperboard size={19}/> CINEMA SOCIAL</div><div className="search-wrap"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search movies, series, people..."/><kbd>⌘ K</kbd>{query && <button onClick={() => setQuery('')}><X size={15}/></button>}</div><div className="top-actions"><button className="icon-button" onClick={() => setNotice('You are all caught up!')} aria-label="Notifications"><Bell size={19}/><i/></button><button className="join-button" onClick={() => setNotice('Sign-in and account creation will be connected in the next phase.')}>Join the community <span>↗</span></button></div></header>
+      <header className="topbar"><div className="mobile-brand"><Clapperboard size={19}/> CINEMA SOCIAL</div><div className="search-wrap"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search movies, series, people..."/><kbd>⌘ K</kbd>{query && <button onClick={() => setQuery('')}><X size={15}/></button>}</div><div className="top-actions"><button className="icon-button" onClick={() => setNotice('You are all caught up!')} aria-label="Notifications"><Bell size={19}/><i/></button><button className="join-button" onClick={() => setAuthOpen(true)}>{user ? (user.email || 'Your account') : 'Join the community'} <span>↗</span></button></div></header>
 
       {query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">SEARCH THE LIBRARY</span><h1>Results for “{query}”</h1></div><span className="muted">{searching ? 'Searching…' : `${results.length} results`}</span></div><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => setSelected(item)}/>)}</div>{!searching && !results.length && <div className="empty-state">{import.meta.env.VITE_TMDB_API_KEY ? 'No titles found. Try another search.' : 'Add your TMDB API key to .env.local to enable live search.'}</div>}</section> : <>
       <section className="welcome-row"><div><span className="eyebrow"><span className="live-dot"/> YOUR DAILY DOSE OF CINEMA</span><h1>Stories are better<br/><em>when shared.</em></h1><p>A place for film lovers to discover, discuss, and connect.</p></div><div className="welcome-art"><div className="art-glow"/><div className="film-frame frame-one"/><div className="film-frame frame-two"/><div className="art-ticket"><Clapperboard size={25}/><span>YOUR<br/>NEXT<br/><b>STORY</b></span></div><div className="art-star">✳</div></div></section>
@@ -89,7 +100,8 @@ export default function App() {
       <footer className="footer"><span>© 2026 CINEMA SOCIAL</span><span>MADE FOR THE LOVE OF STORIES</span><span>About · Guidelines · Privacy</span></footer>
     </main>
     {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="detail-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setSelected(null)}><X size={19}/></button><div className="detail-backdrop" style={{ backgroundImage: `linear-gradient(0deg,#10131a 0%,rgba(16,19,26,.1) 100%),url(${imageUrl(selected.backdrop_path, 'w1280') || imageUrl(selected.poster_path, 'w500')})` }}/><div className="detail-content"><span className="eyebrow">{selected.media_type === 'tv' ? 'SERIES' : 'FEATURE FILM'}</span><h2>{titleOf(selected)}</h2><div className="detail-rating"><Star size={15} fill="currentColor"/> {(selected.vote_average || 0).toFixed(1)} <span>·</span> {(selected.release_date || selected.first_air_date || '').slice(0, 4)}</div><p>{selected.overview || 'No synopsis is available for this title yet.'}</p><button className="join-button" onClick={() => { setSaved(old => old.includes(selected.id) ? old : [...old, selected.id]); setNotice('Added to your watchlist.'); setSelected(null); }}><Bookmark size={15}/> Add to watchlist</button></div></div></div>}
-    {notice && <div className="toast"><Sparkles size={16}/>{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
+    {authOpen && <AuthModal user={user} onClose={() => setAuthOpen(false)} />}
+     {notice && <div className="toast"><Sparkles size={16}/>{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
     <button className="mobile-menu" onClick={() => setNotice('Navigation menu is available in the desktop layout preview.')}><Menu size={20}/></button>
   </div>;
 }
