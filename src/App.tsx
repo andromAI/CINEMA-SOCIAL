@@ -123,7 +123,8 @@ export default function App() {
   const pageTitle = active === 'Discover' ? 'Discover films & series' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
 
   return <div className="app-shell">
-    {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}\n    <aside id="primary-sidebar" className={"sidebar " + (mobileMenuOpen ? "sidebar-open" : "")}>
+    {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
+    <aside id="primary-sidebar" className={"sidebar " + (mobileMenuOpen ? "sidebar-open" : "")}>
       <a className="brand" href="#top" onClick={() => requireUser('Home')}><span className="brand-mark"><Clapperboard size={19}/></span><span>CINEMA<span className="brand-light">SOCIAL</span></span></a>
       <div className="side-label">YOUR SPACE</div>
       <nav>{nav.map(item => <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => requireUser(item.label)}><item.icon size={18}/><span>{item.label}</span>{item.label !== 'Home' && !user && <i className="nav-dot"/>}</button>)}</nav>
@@ -138,7 +139,7 @@ export default function App() {
 
       {!user && active === 'Home' && !query ? <>
         <section className="welcome-row"><div><span className="eyebrow"><span className="live-dot"/> THE HOME OF FILM LOVERS</span><h1>Stories are better<br/><em>when shared.</em></h1><p>Discover a community built around the films and series you love.</p><button className="join-button hero-join" onClick={() => setAuthOpen(true)}>Create your free account ↗</button></div><div className="welcome-art"><div className="art-glow"/><div className="film-frame frame-one"/><div className="film-frame frame-two"/><div className="art-ticket"><Clapperboard size={25}/><span>YOUR<br/>NEXT<br/><b>STORY</b></span></div><div className="art-star">✳</div></div></section>
-        <section className="public-preview"><span className="eyebrow">A COMMUNITY FOR EVERY KIND OF STORY</span><h2>Your next favourite conversation starts here.</h2><p>Build your watchlist, discover titles from around the world, and meet people who see cinema the way you do.</p><div className="preview-perks"><span><Film size={17}/> Film discovery</span><span><Users size={17}/> Communities</span><span><Bookmark size={17}/> Personal watchlist</span></div><button className="join-button" onClick={() => setAuthOpen(true)}>Join Cinema Social ↗</button></div>
+        <section className="public-preview"><span className="eyebrow">A COMMUNITY FOR EVERY KIND OF STORY</span><h2>Your next favourite conversation starts here.</h2><p>Build your watchlist, discover titles from around the world, and meet people who see cinema the way you do.</p><div className="preview-perks"><span><Film size={17}/> Film discovery</span><span><Users size={17}/> Communities</span><span><Bookmark size={17}/> Personal watchlist</span></div><button className="join-button" onClick={() => setAuthOpen(true)}>Join Cinema Social ↗</button></section>
       </> : null}
 
       {user && query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">TMDB LIBRARY</span><h1>Results for “{query}”</h1></div><span className="muted">{searching ? 'Searching…' : `${results.length} results`}</span></div><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => openMedia(item)}/>)}</div>{!searching && !results.length && <div className="empty-state">No titles found. Try another search.</div>}</section> : null}
