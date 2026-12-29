@@ -1,17 +1,16 @@
 # Cinema Social — Cloudflare Pages starter
 
-A React + TypeScript + Vite starter for a social film and TV community. The current build includes a responsive dark cinematic interface, trending titles, now-playing titles, search, title details, a demo community feed, watchlist interactions, and placeholder navigation for backend-powered features.
+A React + TypeScript + Vite starter for a social film and TV community. Includes a responsive dark cinematic interface, trending and now-playing titles, search, title details, a demo community feed, watchlist interactions, and Supabase authentication.
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env.local
-# Add your TMDB API Read Access Token to VITE_TMDB_API_KEY in .env.local
+cp .env.example .env
 npm run dev
 ```
 
-Without a TMDB key, the UI runs on sample data. Live search and catalog sections activate when the key is present.
+Add the Supabase project URL and publishable key to `.env`. The app can use sample catalog data when no TMDB token is configured.
 
 ## Build
 
@@ -28,17 +27,24 @@ Vite outputs the production site to `dist/`.
 - Build output directory: `dist`
 - Root directory: `/`
 
-For live TMDB data in a Cloudflare Pages build, configure `VITE_TMDB_API_KEY` as a build-time variable in the Pages project, or inject it in your build environment. Any `VITE_` value is bundled into browser code and is visible to visitors. Do not put private credentials in `VITE_` variables. For a stricter setup, proxy TMDB requests through a server-side Worker and keep its credential server-side.
+Any `VITE_` value is bundled into browser code and is visible to visitors. Do not put private credentials in `VITE_` variables. Never put a Supabase `service_role` key in this frontend.
+
+## Authentication setup (Supabase)
+
+1. Copy the Project URL and Publishable key from **Project Settings → API** into `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+2. In **Authentication → URL Configuration**, add local and deployed site URLs to the allowed redirect URLs.
+3. In **Authentication → Sign In / Providers**, enable Google and GitHub and enter the OAuth credentials from each provider.
+4. Email/password sign-in and sign-up are implemented. Configure email confirmation in Supabase as desired.
+5. Restart Vite after editing `.env`.
+
+The publishable key is intended for browser use. Protect database access with Row Level Security.
 
 ## Data and backend status
 
 - TMDB integration: read-only client API for trending, now playing, search, and title details.
-- Supabase: not connected yet. Sign-in, persistent posts, comments, follows, messaging, and communities are UI placeholders until database schema and policies are added.
+- Supabase Auth: Google OAuth, GitHub OAuth, and email/password are wired in the client.
+- Persistent posts, comments, follows, messaging, and communities remain placeholders until database schema and policies are added.
 - Demo feed content is sample content, not real users.
-
-## Suggested next milestone
-
-Connect Supabase Auth + Postgres + Storage, then implement profiles, follows, posts, likes, comments, watchlists, and community membership with Row Level Security.
 
 ## TMDB attribution
 
