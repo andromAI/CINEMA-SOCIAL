@@ -77,7 +77,7 @@ export default function App() {
       <button className="community-link" onClick={() => setNotice('The Sci-Fi community is coming soon.')}><span className="community-icon purple">✦</span><span>Sci-Fi Universe</span><small>2.4k</small></button>
       <button className="community-link" onClick={() => setNotice('The Series Club is coming soon.')}><span className="community-icon orange">▣</span><span>Series Club</span><small>1.8k</small></button>
       <button className="community-link" onClick={() => setNotice('The Film Makers community is coming soon.')}><span className="community-icon blue">◈</span><span>Film Makers</span><small>960</small></button>
-      <div className="sidebar-bottom"><div className="upgrade-card"><Sparkles size={17}/><strong>Your next movie obsession awaits.</strong><span>Find your people. Share your stories.</span><button onClick={() => setActive('Discover')}>Explore community <span>↗</span></button></div><button className="profile-mini" onClick={() => setNotice('Profile setup will be available after sign-in is connected.')}><div className="avatar avatar-you">A</div><span><b>Your profile</b><small>@filmlover</small></span><span className="more">•••</span></button></div>
+      <div className="sidebar-bottom"><div className="upgrade-card"><Sparkles size={17}/><strong>Your next movie obsession awaits.</strong><span>Find your people. Share your stories.</span><button onClick={() => setActive('Discover')}>Explore community <span>↗</span></button></div><button className="profile-mini" onClick={() => setAuthOpen(true)}><div className="avatar avatar-you">A</div><span><b>Your profile</b><small>@filmlover</small></span><span className="more">•••</span></button></div>
     </aside>
 
     <main className="main-content" id="top">
