@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Bell, Bookmark, Clapperboard, Compass, Film, Flame, Heart, Home, MessageCircle, Play, Plus, Search, Send, Sparkles, Star, Tv, Users, X, LogOut, UserRound } from 'lucide-react';
+import { Bell, Bookmark, Clapperboard, Compass, Film, Flame, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound } from 'lucide-react';
 import AuthModal from './AuthModal';
 import { supabase } from './supabase';
 import { getNowPlaying, getTrending, imageUrl, searchMedia } from './api';
