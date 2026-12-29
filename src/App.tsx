@@ -1,40 +1,41 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
+import { Bell, Bookmark, Clapperboard, Compass, Film, Flame, Heart, Home, MessageCircle, Play, Plus, Search, Send, Sparkles, Star, Tv, Users, X, LogOut, UserRound } from 'lucide-react';
 import AuthModal from './AuthModal';
 import { supabase } from './supabase';
-import { Bell, Bookmark, Clapperboard, Compass, Film, Flame, Heart, Home, Menu, MessageCircle, Play, Plus, Search, Send, Sparkles, Star, Tv, Users, X } from 'lucide-react';
 import { getNowPlaying, getTrending, imageUrl, searchMedia } from './api';
 import type { FeedPost, MediaItem } from './types';
 
 const demoTrending: MediaItem[] = [
   { id: 1, title: 'Dune: Part Two', overview: 'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.', poster_path: null, vote_average: 8.2, release_date: '2024-02-27', media_type: 'movie' },
-  { id: 2, title: 'The Batman', overview: 'When a sadistic serial killer begins murdering key political figures in Gotham, Batman is forced to investigate.', poster_path: null, vote_average: 7.7, release_date: '2022-03-01', media_type: 'movie' },
-  { id: 3, name: 'The Last of Us', overview: 'Twenty years after modern civilization has been destroyed, Joel is tasked with smuggling Ellie out of a quarantine zone.', poster_path: null, vote_average: 8.6, first_air_date: '2023-01-15', media_type: 'tv' },
+  { id: 2, title: 'The Batman', overview: 'When a serial killer begins targeting political figures in Gotham, Batman is forced to investigate.', poster_path: null, vote_average: 7.7, release_date: '2022-03-01', media_type: 'movie' },
+  { id: 3, name: 'The Last of Us', overview: 'A survivor is tasked with escorting a teenager across a dangerous world.', poster_path: null, vote_average: 8.6, first_air_date: '2023-01-15', media_type: 'tv' },
   { id: 4, title: 'Interstellar', overview: 'A team of explorers travels beyond this galaxy to discover whether mankind has a future among the stars.', poster_path: null, vote_average: 8.7, release_date: '2014-11-05', media_type: 'movie' },
-  { id: 5, name: 'Severance', overview: 'Mark leads a team of employees whose memories have been surgically divided between work and personal life.', poster_path: null, vote_average: 8.4, first_air_date: '2022-02-17', media_type: 'tv' },
+  { id: 5, name: 'Severance', overview: 'Employees discover the consequences of separating work and personal memories.', poster_path: null, vote_average: 8.4, first_air_date: '2022-02-17', media_type: 'tv' },
 ];
 const demoPosts: FeedPost[] = [
-  { id: 1, user: 'Maya Chen', handle: 'mayawatches', avatar: 'MC', time: '12 min ago', body: 'The sound design in this film deserves its own award. Every quiet moment feels enormous. Watched it again last night and somehow noticed even more details.', title: 'Dune: Part Two', rating: 9, likes: 248, comments: 32, poster: 'https://image.tmdb.org/t/p/w342/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg' },
-  { id: 2, user: 'Noah Williams', handle: 'noahframes', avatar: 'NW', time: '38 min ago', body: 'A reminder that a great story does not need to explain everything. The atmosphere, pacing and performances do all the talking.', title: 'The Batman', rating: 8, likes: 186, comments: 19, poster: 'https://image.tmdb.org/t/p/w342/74xTEgt7R36Fpooo50r9T25onhq.jpg' },
-  { id: 3, user: 'Sofia Laurent', handle: 'sofiascreen', avatar: 'SL', time: '1 hr ago', body: 'Just finished the season finale. I need a whole community to unpack what happened. No spoilers here — just pure admiration.', title: 'Severance', rating: 10, likes: 421, comments: 76, poster: 'https://image.tmdb.org/t/p/w342/lFf6LLrQjYldcZItzOkGmMMigP7.jpg' },
+  { id: 1, user: 'Maya Chen', handle: 'mayawatches', avatar: 'MC', time: '12 min ago', body: 'The sound design in this film deserves its own award. Every quiet moment feels enormous.', title: 'Dune: Part Two', rating: 9, likes: 248, comments: 32, poster: 'https://image.tmdb.org/t/p/w342/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg' },
+  { id: 2, user: 'Noah Williams', handle: 'noahframes', avatar: 'NW', time: '38 min ago', body: 'A reminder that a great story does not need to explain everything. The atmosphere does all the talking.', title: 'The Batman', rating: 8, likes: 186, comments: 19, poster: 'https://image.tmdb.org/t/p/w342/74xTEgt7R36Fpooo50r9T25onhq.jpg' },
 ];
-const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
+const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
+type Page = 'Home' | 'Discover' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile';
 
 export default function App() {
-  const [active, setActive] = useState('Home');
-  const [tab, setTab] = useState<'For you' | 'Following' | 'Discussions'>('For you');
+  const [active, setActive] = useState<Page>('Home');
   const [trending, setTrending] = useState<MediaItem[]>(demoTrending);
   const [nowPlaying, setNowPlaying] = useState<MediaItem[]>(demoTrending.slice(0, 4));
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<MediaItem[]>([]);
   const [searching, setSearching] = useState(false);
-  const [liked, setLiked] = useState<number[]>([]);
-  const [saved, setSaved] = useState<number[]>([]);
   const [selected, setSelected] = useState<MediaItem | null>(null);
-  const [notice, setNotice] = useState('');
   const [authOpen, setAuthOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [watchlist, setWatchlist] = useState<MediaItem[]>([]);
+  const [notice, setNotice] = useState('');
+  const [profileName, setProfileName] = useState('');
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [liked, setLiked] = useState<number[]>([]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -42,70 +43,124 @@ export default function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
     return () => listener.subscription.unsubscribe();
   }, []);
+
   useEffect(() => {
     getTrending().then(setTrending).catch(() => undefined);
     getNowPlaying().then(setNowPlaying).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (!user || !supabase) { setWatchlist([]); return; }
+    const load = async () => {
+      const displayName = String(user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Cinema member');
+      setProfileName(displayName);
+      const { error: profileError } = await supabase.from('profiles').upsert({
+        id: user.id, email: user.email, display_name: displayName,
+        avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'id' });
+      if (profileError) setNotice('Profile table is not ready. Run the supplied Supabase SQL setup.');
+      const { data, error } = await supabase.from('user_watchlist').select('media_id, media_type, title, poster_path, vote_average, release_date, overview').eq('user_id', user.id).order('created_at', { ascending: false });
+      if (!error && data) setWatchlist(data.map(row => ({ id: row.media_id, media_type: row.media_type, title: row.title, poster_path: row.poster_path, vote_average: row.vote_average, release_date: row.release_date, overview: row.overview } as MediaItem)));
+    };
+    void load();
+  }, [user]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   useEffect(() => {
     if (!query.trim()) { setResults([]); setSearching(false); return; }
+    if (!user) { setResults([]); setSearching(false); return; }
     setSearching(true);
     const timer = window.setTimeout(() => {
       searchMedia(query).then(setResults).catch(() => setResults([])).finally(() => setSearching(false));
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [query]);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), 2600);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [query, user]);
 
-  const feed = useMemo(() => demoPosts, []);
   const nav = [
-    { label: 'Home', icon: Home }, { label: 'Discover', icon: Compass }, { label: 'Communities', icon: Users },
-    { label: 'Watchlist', icon: Bookmark }, { label: 'Messages', icon: MessageCircle },
+    { label: 'Home' as Page, icon: Home }, { label: 'Discover' as Page, icon: Compass },
+    { label: 'Communities' as Page, icon: Users }, { label: 'Watchlist' as Page, icon: Bookmark },
+    { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound },
   ];
-  const toggle = (list: number[], setter: (value: number[]) => void, id: number) => setter(list.includes(id) ? list.filter(x => x !== id) : [...list, id]);
-  const showPlaceholder = (name: string) => { setActive(name); if (name !== 'Home' && name !== 'Discover') setNotice(`${name} is part of the next build phase.`); };
+  const requireUser = (page: Page) => {
+    if (page === 'Home') { setActive('Home'); setQuery(''); return; }
+    if (!user) { setNotice('برای ورود به این بخش ابتدا ثبت‌نام یا وارد حساب شو.'); setAuthOpen(true); return; }
+    setActive(page); setQuery('');
+  };
+  const openMedia = (item: MediaItem) => {
+    if (!user) { setNotice('برای مشاهده جزئیات فیلم‌ها ابتدا وارد حساب شو.'); setAuthOpen(true); return; }
+    setSelected(item);
+  };
+  const isSaved = (item: MediaItem) => watchlist.some(saved => saved.id === item.id && saved.media_type === item.media_type);
+  const toggleWatchlist = async (item: MediaItem) => {
+    if (!user || !supabase) { setAuthOpen(true); return; }
+    if (isSaved(item)) {
+      const { error } = await supabase.from('user_watchlist').delete().eq('user_id', user.id).eq('media_id', item.id).eq('media_type', item.media_type || 'movie');
+      if (error) return setNotice('ذخیره‌گاه هنوز آماده نیست؛ SQL پروژه را در Supabase اجرا کن.');
+      setWatchlist(old => old.filter(x => !(x.id === item.id && x.media_type === item.media_type)));
+      setNotice('از فهرست تماشا حذف شد.');
+    } else {
+      const row = { user_id: user.id, media_id: item.id, media_type: item.media_type || 'movie', title: titleOf(item), poster_path: item.poster_path, vote_average: item.vote_average || 0, release_date: item.release_date || item.first_air_date || null, overview: item.overview || '' };
+      const { error } = await supabase.from('user_watchlist').upsert(row, { onConflict: 'user_id,media_id,media_type' });
+      if (error) return setNotice('ذخیره انجام نشد؛ SQL پروژه را در Supabase اجرا کن.');
+      setWatchlist(old => [item, ...old]);
+      setNotice('به فهرست تماشا اضافه شد.');
+    }
+  };
+  const saveProfile = async () => {
+    if (!user || !supabase) return;
+    setProfileBusy(true);
+    const { error } = await supabase.from('profiles').upsert({ id: user.id, email: user.email, display_name: profileName.trim() || 'Cinema member', updated_at: new Date().toISOString() }, { onConflict: 'id' });
+    setProfileBusy(false);
+    setNotice(error ? 'ذخیره پروفایل انجام نشد؛ SQL را بررسی کن.' : 'پروفایل ذخیره شد.');
+  };
+  const pageTitle = active === 'Discover' ? 'Discover films & series' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <a className="brand" href="#top" onClick={() => setActive('Home')}><span className="brand-mark"><Clapperboard size={19}/></span><span>CINEMA<span className="brand-light">SOCIAL</span></span></a>
+      <a className="brand" href="#top" onClick={() => requireUser('Home')}><span className="brand-mark"><Clapperboard size={19}/></span><span>CINEMA<span className="brand-light">SOCIAL</span></span></a>
       <div className="side-label">YOUR SPACE</div>
-      <nav>{nav.map(item => <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => showPlaceholder(item.label)}><item.icon size={18}/><span>{item.label}</span>{item.label === 'Messages' && <i className="nav-dot"/>}</button>)}</nav>
-      <div className="side-label community-label">YOUR COMMUNITIES <button onClick={() => setNotice('Community creation is coming soon.')}><Plus size={15}/></button></div>
-      <button className="community-link" onClick={() => setNotice('The Sci-Fi community is coming soon.')}><span className="community-icon purple">✦</span><span>Sci-Fi Universe</span><small>2.4k</small></button>
-      <button className="community-link" onClick={() => setNotice('The Series Club is coming soon.')}><span className="community-icon orange">▣</span><span>Series Club</span><small>1.8k</small></button>
-      <button className="community-link" onClick={() => setNotice('The Film Makers community is coming soon.')}><span className="community-icon blue">◈</span><span>Film Makers</span><small>960</small></button>
-      <div className="sidebar-bottom"><div className="upgrade-card"><Sparkles size={17}/><strong>Your next movie obsession awaits.</strong><span>Find your people. Share your stories.</span><button onClick={() => setActive('Discover')}>Explore community <span>↗</span></button></div><button className="profile-mini" onClick={() => setAuthOpen(true)}><div className="avatar avatar-you">A</div><span><b>Your profile</b><small>@filmlover</small></span><span className="more">•••</span></button></div>
+      <nav>{nav.map(item => <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => requireUser(item.label)}><item.icon size={18}/><span>{item.label}</span>{item.label !== 'Home' && !user && <i className="nav-dot"/>}</button>)}</nav>
+      <div className="side-label community-label">YOUR COMMUNITIES <button onClick={() => requireUser('Communities')}><Plus size={15}/></button></div>
+      <button className="community-link" onClick={() => requireUser('Communities')}><span className="community-icon purple">✦</span><span>Sci-Fi Universe</span><small>2.4k</small></button>
+      <button className="community-link" onClick={() => requireUser('Communities')}><span className="community-icon orange">▣</span><span>Series Club</span><small>1.8k</small></button>
+      <button className="community-link" onClick={() => requireUser('Communities')}><span className="community-icon blue">◈</span><span>Film Makers</span><small>960</small></button>
+      <div className="sidebar-bottom"><div className="upgrade-card"><Sparkles size={17}/><strong>Your next movie obsession awaits.</strong><span>Find your people. Share your stories.</span><button onClick={() => requireUser('Discover')}>Explore community ↗</button></div><button className="profile-mini" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}><div className="avatar avatar-you">{(profileName || user?.email || 'A').slice(0,1).toUpperCase()}</div><span><b>{user ? profileName : 'Your profile'}</b><small>{user ? user.email : 'Sign in to join'}</small></span><span className="more">•••</span></button></div>
     </aside>
-
     <main className="main-content" id="top">
-      <header className="topbar"><div className="mobile-brand"><Clapperboard size={19}/> CINEMA SOCIAL</div><div className="search-wrap"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search movies, series, people..."/><kbd>⌘ K</kbd>{query && <button onClick={() => setQuery('')}><X size={15}/></button>}</div><div className="top-actions"><button className="icon-button" onClick={() => setNotice('You are all caught up!')} aria-label="Notifications"><Bell size={19}/><i/></button><button className="join-button" onClick={() => setAuthOpen(true)}>{user ? (user.email || 'Your account') : 'Join the community'} <span>↗</span></button></div></header>
+      <header className="topbar"><div className="mobile-brand"><Clapperboard size={19}/> CINEMA SOCIAL</div><div className="search-wrap"><Search size={17}/><input value={query} onFocus={() => { if (!user) { setAuthOpen(true); setQuery(''); } }} onChange={e => setQuery(e.target.value)} placeholder={user ? "Search movies, series, people..." : "Sign in to search films"}/><kbd>⌘ K</kbd>{query && <button onClick={() => setQuery('')}><X size={15}/></button>}</div><div className="top-actions"><button className="icon-button" onClick={() => user ? setNotice('You are all caught up!') : setAuthOpen(true)} aria-label="Notifications"><Bell size={19}/></button><button className="join-button" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}>{user ? 'My profile' : 'Join the community'} <span>↗</span></button></div></header>
 
-      {query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">SEARCH THE LIBRARY</span><h1>Results for “{query}”</h1></div><span className="muted">{searching ? 'Searching…' : `${results.length} results`}</span></div><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => setSelected(item)}/>)}</div>{!searching && !results.length && <div className="empty-state">{import.meta.env.VITE_TMDB_API_KEY ? 'No titles found. Try another search.' : 'Add your TMDB API key to .env.local to enable live search.'}</div>}</section> : <>
-      <section className="welcome-row"><div><span className="eyebrow"><span className="live-dot"/> YOUR DAILY DOSE OF CINEMA</span><h1>Stories are better<br/><em>when shared.</em></h1><p>A place for film lovers to discover, discuss, and connect.</p></div><div className="welcome-art"><div className="art-glow"/><div className="film-frame frame-one"/><div className="film-frame frame-two"/><div className="art-ticket"><Clapperboard size={25}/><span>YOUR<br/>NEXT<br/><b>STORY</b></span></div><div className="art-star">✳</div></div></section>
+      {!user && active === 'Home' && !query ? <>
+        <section className="welcome-row"><div><span className="eyebrow"><span className="live-dot"/> THE HOME OF FILM LOVERS</span><h1>Stories are better<br/><em>when shared.</em></h1><p>Discover a community built around the films and series you love.</p><button className="join-button hero-join" onClick={() => setAuthOpen(true)}>Create your free account ↗</button></div><div className="welcome-art"><div className="art-glow"/><div className="film-frame frame-one"/><div className="film-frame frame-two"/><div className="art-ticket"><Clapperboard size={25}/><span>YOUR<br/>NEXT<br/><b>STORY</b></span></div><div className="art-star">✳</div></div></section>
+        <section className="public-preview"><span className="eyebrow">A COMMUNITY FOR EVERY KIND OF STORY</span><h2>Your next favourite conversation starts here.</h2><p>Build your watchlist, discover titles from around the world, and meet people who see cinema the way you do.</p><div className="preview-perks"><span><Film size={17}/> Film discovery</span><span><Users size={17}/> Communities</span><span><Bookmark size={17}/> Personal watchlist</span></div><button className="join-button" onClick={() => setAuthOpen(true)}>Join Cinema Social ↗</button></div>
+      </> : null}
 
-      <section className="trending-section"><div className="section-heading"><div><span className="eyebrow"><Flame size={13}/> WHAT EVERYONE'S WATCHING</span><h2>Trending this week</h2></div><button className="text-link" onClick={() => setActive('Discover')}>Explore all <span>↗</span></button></div><div className="trending-row">{trending.slice(0, 5).map((item, index) => <button className="trending-card" key={`${item.media_type}-${item.id}`} onClick={() => setSelected(item)}><span className="trend-rank">0{index + 1}</span><img src={imageUrl(item.poster_path) || fallbackPoster(item)} alt={titleOf(item)} onError={e => { e.currentTarget.src = fallbackPoster(item); }}/><span className="trend-info"><b>{titleOf(item)}</b><small>{item.media_type === 'tv' ? 'SERIES' : 'FILM'} <span>·</span> <Star size={11} fill="currentColor"/> {(item.vote_average || 0).toFixed(1)}</small></span></button>)}</div></section>
+      {user && query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">TMDB LIBRARY</span><h1>Results for “{query}”</h1></div><span className="muted">{searching ? 'Searching…' : `${results.length} results`}</span></div><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => openMedia(item)}/>)}</div>{!searching && !results.length && <div className="empty-state">No titles found. Try another search.</div>}</section> : null}
 
-      <div className="content-grid"><section className="feed-section"><div className="section-heading feed-heading"><div><span className="eyebrow">THE COMMUNITY</span><h2>Your feed</h2></div><button className="compose-button" onClick={() => setNotice('Posting will be enabled after Supabase is connected.')}><Plus size={16}/> Create post</button></div><div className="feed-tabs">{(['For you', 'Following', 'Discussions'] as const).map(item => <button className={tab === item ? 'selected' : ''} key={item} onClick={() => setTab(item)}>{item}</button>)}</div>
-        <div className="posts">{feed.map(post => <article className="post-card" key={post.id}><div className="post-top"><div className="avatar">{post.avatar}</div><div className="post-user"><b>{post.user}</b><span>@{post.handle} <i>·</i> {post.time}</span></div><button className="post-more" onClick={() => setNotice('More post actions will be available soon.')}>•••</button></div><p className="post-body">{post.body}</p><button className="post-media" onClick={() => setNotice(`Opening ${post.title} details…`)}><img src={post.poster} alt={post.title}/><span className="media-meta"><small>RECENTLY WATCHED</small><b>{post.title}</b><span className="rating"><Star size={13} fill="currentColor"/> {post.rating}/10</span></span><span className="media-open"><Play size={15} fill="currentColor"/></span></button><div className="post-actions"><button className={liked.includes(post.id) ? 'is-liked' : ''} onClick={() => toggle(liked, setLiked, post.id)}><Heart size={17} fill={liked.includes(post.id) ? 'currentColor' : 'none'}/>{post.likes + (liked.includes(post.id) ? 1 : 0)}</button><button onClick={() => setNotice('Comments will be enabled after the community backend is connected.')}><MessageCircle size={17}/>{post.comments}</button><button onClick={() => setNotice('Share link copied (demo).')}><Send size={16}/>Share</button><button className="save-action" onClick={() => toggle(saved, setSaved, post.id)}><Bookmark size={17} fill={saved.includes(post.id) ? 'currentColor' : 'none'}/></button></div></article>)}</div>
-      </section>
-      <aside className="right-rail"><section className="rail-card"><div className="rail-heading"><div><span className="eyebrow">FRESH ON SCREEN</span><h3>Now playing</h3></div><Film size={18}/></div><div className="now-list">{nowPlaying.slice(0, 4).map(item => <button className="now-item" key={`${item.media_type}-${item.id}`} onClick={() => setSelected(item)}><img src={imageUrl(item.poster_path, 'w185') || fallbackPoster(item)} alt="" onError={e => { e.currentTarget.src = fallbackPoster(item); }}/><span><b>{titleOf(item)}</b><small>{item.media_type === 'tv' ? 'TV SERIES' : 'IN CINEMAS'}</small><i><Star size={11} fill="currentColor"/> {(item.vote_average || 0).toFixed(1)}</i></span></button>)}</div><button className="rail-link" onClick={() => setActive('Discover')}>See what's new <span>↗</span></button></section>
-        <section className="rail-card community-card"><div className="rail-heading"><div><span className="eyebrow">FIND YOUR PEOPLE</span><h3>Popular communities</h3></div><Users size={18}/></div><div className="community-feature"><div className="community-cover cover-sci">✦</div><span><b>Sci-Fi Universe</b><small>2.4k members · Active now</small></span><button onClick={() => setNotice('Community joining will be available soon.')}>Join</button></div><div className="community-feature"><div className="community-cover cover-series">▣</div><span><b>Series Club</b><small>1.8k members · 24 online</small></span><button onClick={() => setNotice('Community joining will be available soon.')}>Join</button></div><button className="rail-link" onClick={() => setActive('Communities')}>Browse communities <span>↗</span></button></section>
-        <section className="quote-card"><span>✳</span><p>“Cinema is a mirror that can change the world.”</p><small>— Diego Luna</small></section>
-      </aside></div>
-      <section className="now-strip"><div><span className="eyebrow"><Tv size={13}/> KEEP EXPLORING</span><h2>Find your next favourite.</h2><p>Thousands of stories. One place to talk about them.</p></div><button onClick={() => setActive('Discover')}>Discover titles <span>↗</span></button></section>
-      </>}
+      {user && !query && active === 'Home' ? <>
+        <section className="welcome-row member-welcome"><div><span className="eyebrow"><span className="live-dot"/> WELCOME BACK</span><h1>Welcome to your<br/><em>cinema space.</em></h1><p>Discover what people are watching and save your next favourite.</p></div><div className="welcome-art"><div className="art-glow"/><div className="film-frame frame-one"/><div className="film-frame frame-two"/><div className="art-ticket"><Clapperboard size={25}/><span>YOUR<br/>NEXT<br/><b>STORY</b></span></div></div></section>
+        <section className="trending-section"><div className="section-heading"><div><span className="eyebrow"><Flame size={13}/> WHAT EVERYONE'S WATCHING</span><h2>Trending this week</h2></div><button className="text-link" onClick={() => requireUser('Discover')}>Explore all ↗</button></div><div className="trending-row">{trending.slice(0,5).map((item,i)=><button className="trending-card" key={`${item.media_type}-${item.id}`} onClick={()=>openMedia(item)}><span className="trend-rank">0{i+1}</span><img src={imageUrl(item.poster_path)||fallbackPoster(item)} alt={titleOf(item)}/><span className="trend-info"><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'SERIES':'FILM'} · <Star size={11} fill="currentColor"/> {(item.vote_average||0).toFixed(1)}</small></span></button>)}</div></section>
+        <div className="content-grid"><section className="feed-section"><div className="section-heading"><div><span className="eyebrow">THE COMMUNITY</span><h2>Your feed</h2></div><button className="compose-button" onClick={()=>setNotice('Post creation is coming next.') }><Plus size={16}/> Create post</button></div><div className="posts">{demoPosts.map(post=><article className="post-card" key={post.id}><div className="post-top"><div className="avatar">{post.avatar}</div><div className="post-user"><b>{post.user}</b><span>@{post.handle} · {post.time}</span></div></div><p className="post-body">{post.body}</p><div className="post-actions"><button className={liked.includes(post.id)?'is-liked':''} onClick={()=>setLiked(old=>old.includes(post.id)?old.filter(x=>x!==post.id):[...old,post.id])}><Heart size={17} fill={liked.includes(post.id)?'currentColor':'none'}/>{post.likes+(liked.includes(post.id)?1:0)}</button><button onClick={()=>setNotice('Comments are coming next.')}><MessageCircle size={17}/>{post.comments}</button><button onClick={()=>setNotice('Share is coming next.')}><Send size={16}/>Share</button></div></article>)}</div></section><aside className="right-rail"><section className="rail-card"><div className="rail-heading"><div><span className="eyebrow">FRESH ON SCREEN</span><h3>Now playing</h3></div><Film size={18}/></div><div className="now-list">{nowPlaying.slice(0,4).map(item=><button className="now-item" key={item.id} onClick={()=>openMedia(item)}><img src={imageUrl(item.poster_path,'w185')||fallbackPoster(item)} alt=""/><span><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'TV SERIES':'IN CINEMAS'}</small><i><Star size={11} fill="currentColor"/> {(item.vote_average||0).toFixed(1)}</i></span></button>)}</div></section></aside></div>
+      </> : null}
+
+      {user && !query && active === 'Discover' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">POWERED BY TMDB</span><h1>{pageTitle}</h1></div></div><div className="poster-grid">{trending.map(item=><MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={()=>openMedia(item)}/>)}</div><div className="section-heading sub-heading"><h2>Now playing</h2></div><div className="poster-grid">{nowPlaying.map(item=><MediaCard key={`now-${item.id}`} item={item} onClick={()=>openMedia(item)}/>)}</div></section> : null}
+      {user && !query && active === 'Watchlist' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">SAVED TO YOUR ACCOUNT</span><h1>{pageTitle}</h1></div></div>{watchlist.length ? <div className="poster-grid">{watchlist.map(item=><MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={()=>openMedia(item)}/>)}</div> : <div className="empty-panel"><Bookmark size={28}/><h2>Your watchlist is waiting.</h2><p>Save films and series to find them here on any device.</p><button className="join-button" onClick={()=>requireUser('Discover')}>Explore titles ↗</button></div>}</section> : null}
+      {user && !query && active === 'Profile' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">YOUR CINEMA IDENTITY</span><h1>{pageTitle}</h1></div></div><div className="profile-panel"><div className="profile-avatar-large">{profileName.slice(0,1).toUpperCase() || 'C'}</div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} /></label><label>Email<input value={user.email || ''} readOnly/></label><button className="join-button" disabled={profileBusy} onClick={saveProfile}>{profileBusy?'Saving…':'Save profile'}</button><button className="signout-button" onClick={async()=>{await supabase?.auth.signOut();setActive('Home');setQuery('');}}><LogOut size={15}/> Sign out</button></div></section> : null}
+      {user && !query && (active === 'Communities' || active === 'Messages') ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">CINEMA SOCIAL</span><h1>{pageTitle}</h1></div></div><div className="empty-panel"><Users size={28}/><h2>{active === 'Communities' ? 'Find your people.' : 'Your conversations will live here.'}</h2><p>{active === 'Communities' ? 'Community membership and discussions are the next backend module.' : 'Private messaging is planned for the next build phase.'}</p></div></section> : null}
+
       <footer className="footer"><span>© 2026 CINEMA SOCIAL</span><span>MADE FOR THE LOVE OF STORIES</span><span>About · Guidelines · Privacy</span></footer>
     </main>
-    {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="detail-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setSelected(null)}><X size={19}/></button><div className="detail-backdrop" style={{ backgroundImage: `linear-gradient(0deg,#10131a 0%,rgba(16,19,26,.1) 100%),url(${imageUrl(selected.backdrop_path, 'w1280') || imageUrl(selected.poster_path, 'w500')})` }}/><div className="detail-content"><span className="eyebrow">{selected.media_type === 'tv' ? 'SERIES' : 'FEATURE FILM'}</span><h2>{titleOf(selected)}</h2><div className="detail-rating"><Star size={15} fill="currentColor"/> {(selected.vote_average || 0).toFixed(1)} <span>·</span> {(selected.release_date || selected.first_air_date || '').slice(0, 4)}</div><p>{selected.overview || 'No synopsis is available for this title yet.'}</p><button className="join-button" onClick={() => { setSaved(old => old.includes(selected.id) ? old : [...old, selected.id]); setNotice('Added to your watchlist.'); setSelected(null); }}><Bookmark size={15}/> Add to watchlist</button></div></div></div>}
-    {authOpen && <AuthModal user={user} onClose={() => setAuthOpen(false)} />}
-     {notice && <div className="toast"><Sparkles size={16}/>{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
-    <button className="mobile-menu" onClick={() => setNotice('Navigation menu is available in the desktop layout preview.')}><Menu size={20}/></button>
+    {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="detail-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X size={19}/></button><div className="detail-backdrop" style={{backgroundImage:`linear-gradient(0deg,#10131a 0%,rgba(16,19,26,.1) 100%),url(${imageUrl(selected.backdrop_path,'w1280')||imageUrl(selected.poster_path,'w500')})`}}/><div className="detail-content"><span className="eyebrow">{selected.media_type==='tv'?'SERIES':'FEATURE FILM'}</span><h2>{titleOf(selected)}</h2><div className="detail-rating"><Star size={15} fill="currentColor"/> {(selected.vote_average||0).toFixed(1)} · {(selected.release_date||selected.first_air_date||'').slice(0,4)}</div><p>{selected.overview||'No synopsis is available.'}</p><button className="join-button" onClick={()=>void toggleWatchlist(selected)}><Bookmark size={15} fill={isSaved(selected)?'currentColor':'none'}/>{isSaved(selected)?'Remove from watchlist':'Add to watchlist'}</button></div></div></div>}
+    {authOpen && <AuthModal user={user} onClose={()=>setAuthOpen(false)}/>}
+    {notice && <div className="toast"><Sparkles size={16}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
   </div>;
 }
 
-function MediaCard({ item, onClick }: { item: MediaItem; onClick: () => void }) {
-  return <button className="result-card" onClick={onClick}><img src={imageUrl(item.poster_path) || fallbackPoster(item)} alt={titleOf(item)} onError={e => { e.currentTarget.src = fallbackPoster(item); }}/><span><b>{titleOf(item)}</b><small>{item.media_type === 'tv' ? 'SERIES' : 'FILM'} · {(item.release_date || item.first_air_date || '').slice(0, 4)}</small></span></button>;
+function MediaCard({item,onClick}:{item:MediaItem;onClick:()=>void}) {
+  return <button className="result-card" onClick={onClick}><img src={imageUrl(item.poster_path)||fallbackPoster(item)} alt={titleOf(item)} onError={e=>{e.currentTarget.src=fallbackPoster(item);}}/><span><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'SERIES':'FILM'} · {(item.release_date||item.first_air_date||'').slice(0,4)}</small></span></button>;
 }
