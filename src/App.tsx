@@ -51,17 +51,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!user || !supabase) { setWatchlist([]); return; }
+    const client = supabase;
+    if (!user || !client) { setWatchlist([]); return; }
     const load = async () => {
       const displayName = String(user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Cinema member');
       setProfileName(displayName);
-      const { error: profileError } = await supabase.from('profiles').upsert({
+      const { error: profileError } = await client.from('profiles').upsert({
         id: user.id, email: user.email, display_name: displayName,
         avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
         updated_at: new Date().toISOString(),
       }, { onConflict: 'id' });
       if (profileError) setNotice('Profile table is not ready. Run the supplied Supabase SQL setup.');
-      const { data, error } = await supabase.from('user_watchlist').select('media_id, media_type, title, poster_path, vote_average, release_date, overview').eq('user_id', user.id).order('created_at', { ascending: false });
+      const { data, error } = await client.from('user_watchlist').select('media_id, media_type, title, poster_path, vote_average, release_date, overview').eq('user_id', user.id).order('created_at', { ascending: false });
       if (!error && data) setWatchlist(data.map(row => ({ id: row.media_id, media_type: row.media_type, title: row.title, poster_path: row.poster_path, vote_average: row.vote_average, release_date: row.release_date, overview: row.overview } as MediaItem)));
     };
     void load();
