@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Bell, Bookmark, Clapperboard, Compass, Film, Flame, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound } from 'lucide-react';
+import { Menu, Bell, Bookmark, Clapperboard, Compass, Film, Flame, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound } from 'lucide-react';
 import AuthModal from './AuthModal';
 import { supabase } from './supabase';
 import { getNowPlaying, getTrending, imageUrl, searchMedia } from './api';
@@ -23,6 +23,7 @@ type Page = 'Home' | 'Discover' | 'Watchlist' | 'Communities' | 'Messages' | 'Pr
 
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [trending, setTrending] = useState<MediaItem[]>(demoTrending);
   const [nowPlaying, setNowPlaying] = useState<MediaItem[]>(demoTrending.slice(0, 4));
   const [query, setQuery] = useState('');
@@ -88,9 +89,9 @@ export default function App() {
     { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound },
   ];
   const requireUser = (page: Page) => {
-    if (page === 'Home') { setActive('Home'); setQuery(''); return; }
+    if (page === 'Home') { setActive('Home'); setQuery(''); setMobileMenuOpen(false); return; }
     if (!user) { setNotice('برای ورود به این بخش ابتدا ثبت‌نام یا وارد حساب شو.'); setAuthOpen(true); return; }
-    setActive(page); setQuery('');
+    setActive(page); setQuery(''); setMobileMenuOpen(false);
   };
   const openMedia = (item: MediaItem) => {
     if (!user) { setNotice('برای مشاهده جزئیات فیلم‌ها ابتدا وارد حساب شو.'); setAuthOpen(true); return; }
@@ -122,7 +123,7 @@ export default function App() {
   const pageTitle = active === 'Discover' ? 'Discover films & series' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
 
   return <div className="app-shell">
-    <aside className="sidebar">
+    {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}\n    <aside id="primary-sidebar" className={"sidebar " + (mobileMenuOpen ? "sidebar-open" : "")}>
       <a className="brand" href="#top" onClick={() => requireUser('Home')}><span className="brand-mark"><Clapperboard size={19}/></span><span>CINEMA<span className="brand-light">SOCIAL</span></span></a>
       <div className="side-label">YOUR SPACE</div>
       <nav>{nav.map(item => <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => requireUser(item.label)}><item.icon size={18}/><span>{item.label}</span>{item.label !== 'Home' && !user && <i className="nav-dot"/>}</button>)}</nav>
@@ -133,7 +134,7 @@ export default function App() {
       <div className="sidebar-bottom"><div className="upgrade-card"><Sparkles size={17}/><strong>Your next movie obsession awaits.</strong><span>Find your people. Share your stories.</span><button onClick={() => requireUser('Discover')}>Explore community ↗</button></div><button className="profile-mini" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}><div className="avatar avatar-you">{(profileName || user?.email || 'A').slice(0,1).toUpperCase()}</div><span><b>{user ? profileName : 'Your profile'}</b><small>{user ? user.email : 'Sign in to join'}</small></span><span className="more">•••</span></button></div>
     </aside>
     <main className="main-content" id="top">
-      <header className="topbar"><div className="mobile-brand"><Clapperboard size={19}/> CINEMA SOCIAL</div><div className="search-wrap"><Search size={17}/><input value={query} onFocus={() => { if (!user) { setAuthOpen(true); setQuery(''); } }} onChange={e => setQuery(e.target.value)} placeholder={user ? "Search movies, series, people..." : "Sign in to search films"}/><kbd>⌘ K</kbd>{query && <button onClick={() => setQuery('')}><X size={15}/></button>}</div><div className="top-actions"><button className="icon-button" onClick={() => user ? setNotice('You are all caught up!') : setAuthOpen(true)} aria-label="Notifications"><Bell size={19}/></button><button className="join-button" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}>{user ? 'My profile' : 'Join the community'} <span>↗</span></button></div></header>
+      <header className="topbar"><button className="mobile-menu-toggle" aria-label="Open navigation menu" aria-controls="primary-sidebar" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button><div className="mobile-brand"><Clapperboard size={19}/> CINEMA SOCIAL</div><div className="search-wrap"><Search size={17}/><input value={query} onFocus={() => { if (!user) { setAuthOpen(true); setQuery(''); } }} onChange={e => setQuery(e.target.value)} placeholder={user ? "Search movies, series, people..." : "Sign in to search films"}/><kbd>⌘ K</kbd>{query && <button onClick={() => setQuery('')}><X size={15}/></button>}</div><div className="top-actions"><button className="icon-button" onClick={() => user ? setNotice('You are all caught up!') : setAuthOpen(true)} aria-label="Notifications"><Bell size={19}/></button><button className="join-button" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}>{user ? 'My profile' : 'Join the community'} <span>↗</span></button></div></header>
 
       {!user && active === 'Home' && !query ? <>
         <section className="welcome-row"><div><span className="eyebrow"><span className="live-dot"/> THE HOME OF FILM LOVERS</span><h1>Stories are better<br/><em>when shared.</em></h1><p>Discover a community built around the films and series you love.</p><button className="join-button hero-join" onClick={() => setAuthOpen(true)}>Create your free account ↗</button></div><div className="welcome-art"><div className="art-glow"/><div className="film-frame frame-one"/><div className="film-frame frame-two"/><div className="art-ticket"><Clapperboard size={25}/><span>YOUR<br/>NEXT<br/><b>STORY</b></span></div><div className="art-star">✳</div></div></section>
