@@ -31,7 +31,7 @@ export function CommunityPage({ user, onNotice }: { user: User; onNotice: (messa
     if (result.error) { onNotice('Could not update membership. Check the latest SQL.'); return; }
     setJoined(old => isJoined ? old.filter(value => value !== slug) : [...old, slug]);
   };
-  return <section className="page-section social-page"><div className="section-heading"><div><span className="eyebrow">FIND YOUR PEOPLE</span><h1>Communities</h1><p>Join a corner of Cinema Social built around the stories you love.</p></div><Users size={23}/></div>
+  return <section className="page-section social-page"><div className="section-heading"><div><span className="eyebrow">FIND YOUR PEOPLE</span><h1>Communities</h1><p>Join a corner of MOVEAN built around the stories you love.</p></div><Users size={23}/></div>
     <div className="community-grid">{communities.map((community, index) => <article className="community-card-full" key={community.slug}><div className={`community-art community-art-${index}`}><span>{community.icon}</span><small>{community.members} MEMBERS</small></div><div className="community-card-copy"><span className="eyebrow"><Hash size={11}/> OPEN COMMUNITY</span><h2>{community.name}</h2><p>{community.description}</p><div><span><Users size={14}/> {community.members} members</span><button disabled={busy === community.slug} className={joined.includes(community.slug) ? 'joined' : ''} onClick={() => void toggle(community.slug)}>{busy === community.slug ? 'Saving…' : joined.includes(community.slug) ? 'Joined ✓' : 'Join community'}</button></div></div></article>)}</div>
   </section>;
 }
