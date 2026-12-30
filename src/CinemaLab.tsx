@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Clapperboard, Copy, Download, Film, Grid3X3, ListFilter, RefreshCw, Sparkles, Tv, WandSparkles } from 'lucide-react';
+import { Clapperboard, Copy, Download, Film, Grid3X3, ListFilter, RefreshCw, Sparkles, WandSparkles } from 'lucide-react';
 import type { MediaItem } from './types';
 import { imageUrl } from './api';
 
@@ -35,7 +35,7 @@ export default function CinemaLab({trending,watchlist,onOpenMedia,onSave}:Props)
     <div className="lab-stats"><div><small>YOUR COLLECTION</small><b>{watchlist.length}</b><span>saved titles</span></div><div><small>FILMS</small><b>{watchlist.filter(x=>x.media_type==='movie').length}</b><span>in your shelf</span></div><div><small>SERIES</small><b>{watchlist.filter(x=>x.media_type==='tv').length}</b><span>in your shelf</span></div><div><small>AVERAGE TMDB</small><b>{avg?avg.toFixed(1):'—'}</b><span>out of 10</span></div></div>
     <div className="lab-toolbar"><div><span className="eyebrow">FEATURE DIRECTORY</span><h2>Choose your next move</h2></div><button onClick={()=>setCompact(v=>!v)}><Grid3X3 size={15}/>{compact?'Comfort view':'Compact view'}</button></div>
     <div className="lab-group-tabs">{groups.map(g=><button key={g} className={activeGroup===g?'active':''} onClick={()=>setActiveGroup(g)}>{g}</button>)}</div>
-    <div className={'lab-feature-grid '+(compact?'compact':'')}>{actions.filter(a=>activeGroup==='ALL 50'||a.group===activeGroup).map((a,i)=><button key={a.group+a.label} className="lab-feature" onClick={()=>run(a)}><span className="lab-feature-no">{String(actions.indexOf(a)+1).padStart(2,'0')}</span><b>{a.label}</b><small>{a.detail}</small><span className="lab-feature-arrow">↗</span></button>)}</div>
+    <div className={'lab-feature-grid '+(compact?'compact':'')}>{actions.filter(a=>activeGroup==='ALL 50'||a.group===activeGroup).map(a=><button key={a.group+a.label} className="lab-feature" onClick={()=>run(a)}><span className="lab-feature-no">{String(actions.indexOf(a)+1).padStart(2,'0')}</span><b>{a.label}</b><small>{a.detail}</small><span className="lab-feature-arrow">↗</span></button>)}</div>
     <div className="lab-results"><div className="lab-results-head"><div><span className="eyebrow">LIVE RESULTS</span><h2>{activeGroup==='ALL 50'?'Your discovery feed':activeGroup.toLowerCase()}</h2></div><label><ListFilter size={15}/><input value={term} onChange={e=>setTerm(e.target.value)} placeholder="Filter titles…"/></label></div>
       {picked&&<div className="lab-picked"><span><Sparkles size={16}/> YOUR RANDOM PICK</span><b>{title(picked)}</b><button onClick={()=>onOpenMedia(picked)}>Explore title ↗</button></div>}
       <div className={'lab-results-grid '+(compact?'compact':'')}>{visible.slice(0,24).map(item=><button key={item.media_type+'-'+item.id} onClick={()=>onOpenMedia(item)}><img src={imageUrl(item.poster_path,'w342')||'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400'} alt=""/><b>{title(item)}</b><small>{item.media_type==='tv'?'SERIES':'FILM'} · {year(item)||'TBA'} · ★ {(item.vote_average||0).toFixed(1)}</small><span onClick={e=>{e.stopPropagation();onSave(item);}}>＋ Save</span></button>)}</div>
