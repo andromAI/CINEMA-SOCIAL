@@ -134,7 +134,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     if (supabase) {
       supabase.from('admin_media_links').select('url')
         .eq('media_id', item.id).eq('media_type', mediaType).eq('is_featured', true).maybeSingle()
-        .then(({ data }) => { if (active && data?.url && /\\.mp4(?:$|[?#])/i.test(data.url)) setPlaybackUrl(data.url); });
+        .then(({ data }) => { if (active && data?.url && /\.mp4(?:$|[?#])/i.test(data.url)) setPlaybackUrl(data.url); });
     }
     return () => { active = false; };
   }, [item.id, mediaType]);
