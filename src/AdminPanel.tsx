@@ -39,7 +39,7 @@ export default function AdminPanel({user}:{user:User}) {
  useEffect(()=>{void load();},[]);
  const audit=async(action:string,entity:string,details:unknown={})=>{await supabase?.from('admin_audit_logs').insert({admin_id:user.id,admin_email:user.email,action,entity,details});};
  const saveTitle=async()=>{
-  if(!supabase||!title.trim()||!/^https?:\/\/i.test(url.trim()))return notify('Title and a valid http(s) URL are required.');
+  if(!supabase||!title.trim()||!/^https?:\/\//i.test(url.trim()))return notify('Title and a valid http(s) URL are required.');
   const id=Number(mediaId);if(!Number.isInteger(id)||id<=0)return notify('Enter a valid TMDB media ID.');
   const {error}=await supabase.from('admin_media_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:url.trim(),poster_url:poster.trim()||null,is_featured:featured,created_by:user.id},{onConflict:'media_type,media_id'});
   if(error)return notify(error.message);await audit('upsert_media_link',title,{media_id:id,url});setTitle('');setMediaId('');setUrl('');setPoster('');setEditingId(null);await load();notify('Title link saved.');
