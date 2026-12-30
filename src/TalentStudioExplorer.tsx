@@ -13,6 +13,8 @@ export default function TalentStudioExplorer({ onOpenMedia }: { onOpenMedia: (it
   const [person, setPerson] = useState<PersonProfile | null>(null);
   const [company, setCompany] = useState<CompanyProfile | null>(null);
   const [credits, setCredits] = useState<MediaItem[]>([]);
+  const [companyPage, setCompanyPage] = useState(1);
+  const [companyTotalPages, setCompanyTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -26,16 +28,24 @@ export default function TalentStudioExplorer({ onOpenMedia }: { onOpenMedia: (it
   }, []);
 
   const openProfile = async (profile: Profile) => {
-    setSelected(profile); setPerson(null); setCompany(null); setCredits([]); setError(''); setLoading(true);
+    setSelected(profile); setPerson(null); setCompany(null); setCredits([]); setError(''); setLoading(true); setCompanyPage(1); setCompanyTotalPages(1);
     try {
       if (profile.kind === 'person') {
         const [details, filmography] = await Promise.all([getPersonProfile(profile.id), getPersonCredits(profile.id)]);
         setPerson(details); setCredits(filmography);
       } else {
         const [details, filmography] = await Promise.all([getCompanyProfile(profile.id), getCompanyCredits(profile.id, 1)]);
-        setCompany(details); setCredits(filmography.results);
+        setCompany(details); setCredits(filmography.results); setCompanyPage(1); setCompanyTotalPages(Math.min(filmography.total_pages || 1, 500));
       }
     } catch { setError('Profile details are temporarily unavailable. Please try again.'); }
+    finally { setLoading(false); }
+  };
+
+  const loadMoreCompanyTitles = async () => {
+    if (!selected || selected.kind !== 'company' || loading || companyPage >= companyTotalPages) return;
+    setLoading(true); setError('');
+    try { const nextPage = companyPage + 1; const result = await getCompanyCredits(selected.id, nextPage); setCredits(current => [...current, ...result.results]); setCompanyPage(nextPage); }
+    catch { setError('Could not load more studio titles. Please try again.'); }
     finally { setLoading(false); }
   };
 
@@ -69,6 +79,7 @@ export default function TalentStudioExplorer({ onOpenMedia }: { onOpenMedia: (it
       <div className="talent-profile-filmography"><div><h3>{selected.kind === 'person' ? 'Filmography & credits' : 'Studio productions'}</h3><span>{credits.length} titles loaded</span></div>
         {credits.length ? <div className="talent-profile-titles">{credits.map((credit,index)=><button key={credit.media_type+'-'+credit.id+'-'+index} onClick={()=>{setSelected(null);onOpenMedia({...credit, poster_path:credit.poster_path, media_type:credit.media_type} as MediaItem);}}><img src={imageUrl(credit.poster_path,'w185') || ''} alt=""/><b>{titleOf(credit)}</b><small>{(credit.release_date || credit.first_air_date || '').slice(0,4) || 'Year unknown'} · {credit.media_type === 'tv' ? 'Series' : 'Film'}</small>{credit.vote_average ? <em>★ {credit.vote_average.toFixed(1)}</em> : null}</button>)}</div> : !loading ? <p className="talent-profile-loading">No credited titles found.</p> : null}
       </div>
+      {selected.kind === 'company' && companyPage < companyTotalPages && <button className="talent-profile-load-more" disabled={loading} onClick={() => void loadMoreCompanyTitles()}>{loading ? 'Loading…' : 'Load more productions'} <small>Page {companyPage} of {companyTotalPages}</small></button>}
     </section></div>}
   </section>;
 }
