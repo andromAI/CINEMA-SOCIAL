@@ -17,6 +17,7 @@ export default function AdminPanel({user}:{user:User}) {
  const [tab,setTab]=useState<Tab>('overview'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [links,setLinks]=useState<LinkRow[]>([]),[profiles,setProfiles]=useState<ProfileRow[]>([]),[comments,setComments]=useState<CommentRow[]>([]),[logs,setLogs]=useState<any[]>([]),[admins,setAdmins]=useState<any[]>([]),[reports,setReports]=useState<ReportRow[]>([]),[categories,setCategories]=useState<CategoryRow[]>([]);
  const [title,setTitle]=useState(''),[mediaId,setMediaId]=useState(''),[mediaType,setMediaType]=useState<'movie'|'tv'>('movie'),[url,setUrl]=useState(''),[poster,setPoster]=useState(''),[featured,setFeatured]=useState(true);
+ const [editingId,setEditingId]=useState<string|null>(null);
  const [announcement,setAnnouncement]=useState(''),[siteName,setSiteName]=useState('MOVEAN'),[userSearch,setUserSearch]=useState(''),[adminEmail,setAdminEmail]=useState(''),[titleSearch,setTitleSearch]=useState(''),[categoryName,setCategoryName]=useState(''),[bannerTitle,setBannerTitle]=useState(''),[bannerBody,setBannerBody]=useState(''),[bannerUrl,setBannerUrl]=useState('');
  const notify=(s:string)=>{setMessage(s);window.setTimeout(()=>setMessage(''),4000)};
  const load=async()=>{
