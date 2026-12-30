@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownAZ, ArrowUpAZ, Bookmark, Clapperboard, Copy, Download, Film, Flame, Grid3X3, Heart, ListFilter, RefreshCw, Shuffle, Sparkles, Star, Tv, WandSparkles } from 'lucide-react';
+import { Clapperboard, Copy, Download, Film, Grid3X3, ListFilter, RefreshCw, Sparkles, Tv, WandSparkles } from 'lucide-react';
 import type { MediaItem } from './types';
 import { imageUrl } from './api';
 
