@@ -117,3 +117,38 @@ revoke all on function public.movean_add_admin(text) from public;
 revoke all on function public.movean_remove_admin(text) from public;
 grant execute on function public.movean_add_admin(text) to authenticated;
 grant execute on function public.movean_remove_admin(text) to authenticated;
+
+
+-- Reports and editable catalog categories for the MOVEAN control center.
+create table if not exists public.content_reports (
+ id uuid primary key default gen_random_uuid(),
+ reporter_id uuid references auth.users(id) on delete set null,
+ target_type text not null check(target_type in ('comment','profile','media','other')),
+ target_id text not null,
+ reason text not null,
+ details text not null default '',
+ status text not null default 'open' check(status in ('open','reviewing','resolved','dismissed')),
+ created_at timestamptz not null default now(),
+ resolved_at timestamptz
+);
+create index if not exists content_reports_status_created_idx on public.content_reports(status,created_at desc);
+alter table public.content_reports enable row level security;
+grant select,update,delete on public.content_reports to authenticated;
+drop policy if exists "Admins manage content reports" on public.content_reports;
+create policy "Admins manage content reports" on public.content_reports for all to authenticated using(public.is_movean_admin()) with check(public.is_movean_admin());
+
+create table if not exists public.site_categories (
+ id uuid primary key default gen_random_uuid(),
+ name text not null,
+ slug text not null unique,
+ sort_order integer not null default 0,
+ is_active boolean not null default true,
+ created_at timestamptz not null default now()
+);
+alter table public.site_categories enable row level security;
+grant select on public.site_categories to anon,authenticated;
+grant insert,update,delete on public.site_categories to authenticated;
+drop policy if exists "Public reads active categories" on public.site_categories;
+create policy "Public reads active categories" on public.site_categories for select to anon,authenticated using(is_active=true);
+drop policy if exists "Admins manage categories" on public.site_categories;
+create policy "Admins manage categories" on public.site_categories for all to authenticated using(public.is_movean_admin()) with check(public.is_movean_admin());
