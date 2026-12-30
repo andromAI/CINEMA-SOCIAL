@@ -49,3 +49,7 @@ The publishable key is intended for browser use. Protect database access with Ro
 ## TMDB attribution
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Review TMDB's current API terms, attribution requirements, image usage rules, and commercial-use requirements before public launch.
+
+## External ratings
+
+Set `VITE_OMDB_API_KEY` in your local `.env` to enable additional IMDb, Rotten Tomatoes (when supplied by OMDb), and Metacritic ratings alongside TMDB. OMDb's free key is limited to non-commercial use; check its current terms before any monetized launch. `VITE_` values are visible in browser code, so use only keys whose provider terms permit client-side use. Cinema Social member ratings are calculated separately from review ratings and are never blended into third-party scores.
