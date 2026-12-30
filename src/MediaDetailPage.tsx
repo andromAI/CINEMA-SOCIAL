@@ -22,7 +22,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   item: MediaItem; user: User; onBack: () => void; onNotice: (message: string) => void;
   onToggleWatchlist: (item: MediaItem) => void; saved: boolean;
 }) {
-  const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number }>(item);
+  const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[] } }>(item);
   const [comments, setComments] = useState<CommentRow[]>([]);
   const [body, setBody] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -98,6 +98,8 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
         <div className="media-meta-line"><span><Star size={15} fill="currentColor"/> {(details.vote_average || 0).toFixed(1)} / 10</span><span><CalendarDays size={14}/> {(details.release_date || details.first_air_date || '').slice(0,4) || 'Release date TBA'}</span><span>{details.runtime ? `${details.runtime} min` : details.number_of_seasons ? `${details.number_of_seasons} seasons` : mediaType.toUpperCase()}</span></div>
         <p>{details.overview || 'No synopsis is available yet.'}</p>
         <div className="media-genres">{details.genres?.map(genre => <span key={genre.id}>{genre.name}</span>)}</div>
+        {!!details.production_companies?.length && <div className="detail-companies"><small>PRODUCTION</small><div>{details.production_companies.slice(0,4).map(company=><span key={company.id}>{company.logo_path ? <img src={imageUrl(company.logo_path,'w185')} alt=""/> : null}<b>{company.name}</b>{company.origin_country ? <i>{company.origin_country}</i> : null}</span>)}</div></div>}
+        {!!details.credits?.cast?.length && <div className="detail-cast"><small>FEATURED CAST</small><div>{details.credits.cast.slice(0,8).map(person=><span key={person.id}>{person.profile_path ? <img src={imageUrl(person.profile_path,'w185')} alt=""/> : <i className="cast-placeholder">{person.name.slice(0,1)}</i>}<b>{person.name}</b><small>{person.character || 'Cast'}</small></span>)}</div></div>}
         <button className="join-button" onClick={() => onToggleWatchlist(item)}><Bookmark size={15} fill={saved ? 'currentColor' : 'none'}/>{saved ? 'Remove from watchlist' : 'Add to watchlist'}</button>
       </div>
       <img className="media-hero-poster" src={imageUrl(details.poster_path) || fallback} alt={title}/>
