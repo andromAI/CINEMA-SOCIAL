@@ -11,7 +11,7 @@ type CommentRow = {
   media_url: string | null;
   media_kind: 'image' | 'video' | null;
   created_at: string;
-  profiles?: { display_name?: string; avatar_url?: string | null } | null;
+  author_name?: string;
 };
 
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
@@ -34,7 +34,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const loadComments = async () => {
     if (!supabase) return;
     const { data, error } = await supabase.from('movie_comments')
-      .select('id, body, media_url, media_kind, created_at, profiles(display_name, avatar_url)')
+      .select('id, body, media_url, media_kind, rating, created_at, author_name')
       .eq('media_id', item.id).eq('media_type', mediaType).order('created_at', { ascending: false });
     if (error) { onNotice('Could not load comments. Run the latest Supabase SQL.'); return; }
     setComments((data || []) as unknown as CommentRow[]);
@@ -76,6 +76,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     }
     const { error } = await supabase.from('movie_comments').insert({
       media_id: item.id, media_type: mediaType, user_id: user.id,
+      author_name: String(user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Cinema member'),
       body: body.trim(), media_url: mediaUrl, media_kind: mediaKind, rating: rating || null,
     });
     setBusy(false);
@@ -118,7 +119,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
         </div>
         <div className="section-heading comments-heading"><div><span className="eyebrow">COMMUNITY DISCUSSION</span><h2>Reviews & comments <span className="comment-count">{comments.length}</span></h2></div></div>
         {loading ? <div className="empty-state">Loading title details…</div> : comments.length ? <div className="review-list">{comments.map(comment => <article className="review-card" key={comment.id}>
-          <div className="post-top"><div className="avatar">{(comment.profiles?.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="post-user"><b>{comment.profiles?.display_name || 'Cinema member'}</b><span>{new Date(comment.created_at).toLocaleDateString()}</span></div>{comment.rating ? <span className="review-score"><Star size={12} fill="currentColor"/> {comment.rating}/5</span> : null}</div>
+          <div className="post-top"><div className="avatar">{(comment.author_name || 'C').slice(0,1).toUpperCase()}</div><div className="post-user"><b>{comment.author_name || 'Cinema member'}</b><span>{new Date(comment.created_at).toLocaleDateString()}</span></div>{comment.rating ? <span className="review-score"><Star size={12} fill="currentColor"/> {comment.rating}/5</span> : null}</div>
           {comment.body && <p className="post-body">{comment.body}</p>}
           {comment.media_url && comment.media_kind === 'image' && <img className="review-attachment" src={comment.media_url} alt="Community upload"/>}
           {comment.media_url && comment.media_kind === 'video' && <video className="review-attachment" src={comment.media_url} controls playsInline preload="metadata"/>}
