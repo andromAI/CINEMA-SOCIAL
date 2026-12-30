@@ -48,6 +48,10 @@ export async function discoverCatalog(filters: CatalogFilters): Promise<CatalogR
     include_adult: 'false',
     include_video: 'false',
   });
+  if (filters.type === 'tv') {
+    const tvSort = filters.sort === 'primary_release_date.desc' ? 'first_air_date.desc' : filters.sort === 'original_title.asc' ? 'name.asc' : filters.sort;
+    params.set('sort_by', tvSort);
+  }
   if (filters.genre) params.set('with_genres', filters.genre);
   if (filters.company.trim()) {
     const found = await tmdb<{ results: { id: number; name: string }[] }>(`/search/company?query=${encodeURIComponent(filters.company.trim())}&page=1`);
@@ -61,9 +65,11 @@ export async function discoverCatalog(filters: CatalogFilters): Promise<CatalogR
     else return { results: [], page: filters.page, total_pages: 0, total_results: 0 };
   }
   if (filters.type === 'all') {
+    const tvParams = new URLSearchParams(params);
+    tvParams.set('sort_by', filters.sort === 'primary_release_date.desc' ? 'first_air_date.desc' : filters.sort === 'original_title.asc' ? 'name.asc' : filters.sort);
     const [movies, shows] = await Promise.all([
       tmdb<CatalogResult>(`/discover/movie?${params.toString()}`),
-      tmdb<CatalogResult>(`/discover/tv?${params.toString()}`),
+      tmdb<CatalogResult>(`/discover/tv?${tvParams.toString()}`),
     ]);
     const results = [...movies.results.map(item => ({ ...item, media_type: 'movie' as const })), ...shows.results.map(item => ({ ...item, media_type: 'tv' as const }))];
     return { results, page: filters.page, total_pages: Math.max(movies.total_pages, shows.total_pages), total_results: movies.total_results + shows.total_results };
