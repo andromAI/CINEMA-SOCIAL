@@ -6,7 +6,7 @@ import ProfileView from './ProfileView';
 
 type Profile = { kind: 'person' | 'company'; id: number; name: string };
 
-export default function TalentStudioExplorer({ onOpenMedia }: { onOpenMedia: (item: MediaItem) => void }) {
+export default function TalentStudioExplorer({ onOpenMedia, requestedProfile, onProfileRequestHandled }: { onOpenMedia: (item: MediaItem) => void; requestedProfile?: {kind:'person'|'company';id:number;name:string}|null; onProfileRequestHandled?:()=>void }) {
   const [people, setPeople] = useState<PersonProfile[]>([]);
   const [companies, setCompanies] = useState<CompanyProfile[]>([]);
   const [selected, setSelected] = useState<Profile | null>(null);
@@ -40,6 +40,8 @@ export default function TalentStudioExplorer({ onOpenMedia }: { onOpenMedia: (it
     } catch { setError('Profile details are temporarily unavailable. Please try again.'); }
     finally { setLoading(false); }
   };
+
+  useEffect(()=>{ if(requestedProfile){ void openProfile(requestedProfile); onProfileRequestHandled?.(); } },[requestedProfile?.kind,requestedProfile?.id]);
 
   const loadMoreCompanyTitles = async () => {
     if (!selected || selected.kind !== 'company' || loading || companyPage >= companyTotalPages) return;
