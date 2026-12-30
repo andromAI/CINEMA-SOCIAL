@@ -12,6 +12,7 @@ export default function VideoDiscovery({title}:{title:string}) {
   const [results,setResults]=useState<Result[]>([]), [selected,setSelected]=useState<Result|null>(null);
   const [loading,setLoading]=useState(false), [error,setError]=useState(''), [providers,setProviders]=useState<Payload['providers']>({});
   const [searched,setSearched]=useState(false);
+  const [workerStatus,setWorkerStatus]=useState<'checking'|'online'|'offline'>('checking');
   const search=async(e?:FormEvent)=>{
     e?.preventDefault(); const term=query.trim(); if(term.length<2){setError('Enter at least two characters.');return;}
     setLoading(true);setError('');setSelected(null);
@@ -22,10 +23,15 @@ export default function VideoDiscovery({title}:{title:string}) {
     } catch(err){setError(err instanceof Error?err.message:'Could not connect to video service.');setResults([]);setSearched(true);}
     finally{setLoading(false);}
   };
+  useEffect(()=>{
+    let active=true;
+    fetch(API+'/health').then(async response=>{const health=await response.json() as {ok?:boolean};if(active)setWorkerStatus(response.ok&&health.ok?'online':'offline');}).catch(()=>{if(active)setWorkerStatus('offline');});
+    return ()=>{active=false;};
+  },[]);
   useEffect(()=>{setQuery(title);setSelected(null);},[title]);
   useEffect(()=>{void search(); /* initial lookup for the selected title */},[title]);
   return <section className="video-discovery">
-    <div className="video-discovery-heading"><div><span className="eyebrow"><Video size={13}/> VIDEO DISCOVERY</span><h2>Watch clips &amp; available films</h2><p>Search embeddable videos and Internet Archive records.</p></div><span className="video-service-badge">● Worker connected</span></div>
+    <div className="video-discovery-heading"><div><span className="eyebrow"><Video size={13}/> VIDEO DISCOVERY</span><h2>Watch clips &amp; available films</h2><p>Search embeddable videos and Internet Archive records.</p></div><span className={"video-service-badge "+workerStatus}>● {workerStatus==="online"?"Worker online":workerStatus==="checking"?"Connecting…":"Worker unavailable"}</span></div>
     <form className="video-search-form" onSubmit={search}><label><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search videos..." aria-label="Search videos"/></label><select value={source} onChange={e=>setSource(e.target.value as typeof source)} aria-label="Video source"><option value="all">All sources</option><option value="youtube">YouTube</option><option value="archive">Internet Archive</option></select><button disabled={loading}>{loading?'Searching…':'Search videos'}</button></form>
     {providers?.youtube==='missing_api_key'&&source!=='archive'&&<p className="video-provider-note">YouTube search needs the server-side YOUTUBE_API_KEY. Internet Archive search is available now.</p>}
     {error&&<p className="video-error">{error}</p>}
