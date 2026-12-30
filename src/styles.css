@@ -17,8 +17,10 @@
 .mobile-menu-backdrop{display:none}
 @media(max-width:600px){
 .mobile-menu-toggle{display:flex}
-.sidebar{display:flex;position:fixed;z-index:61;left:0;top:0;bottom:0;width:min(290px,84vw);height:100dvh;padding:22px 16px;overflow-y:auto;align-items:stretch;background:#0d1119;border-right:1px solid #34313a;box-shadow:18px 0 55px #0009;transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.sidebar{display:flex;position:fixed;z-index:61;left:0;top:0;bottom:0;width:min(290px,84vw);height:100dvh;padding:18px 16px 14px;overflow-x:hidden;overflow-y:auto;align-items:stretch;background:#0d1119;border-right:1px solid #34313a;box-shadow:18px 0 55px #0009;transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform;overscroll-behavior:contain}
 .sidebar.sidebar-open{transform:translateX(0)}
+.sidebar.sidebar-open .sidebar-bottom{margin-top:22px;flex-shrink:0}
+.sidebar.sidebar-open .community-label{margin-top:24px}
 .sidebar .brand{padding:0 7px 30px}
 .sidebar .brand>span:last-child,.sidebar .side-label,.sidebar .nav-item span,.sidebar .community-link span:not(.community-icon),.sidebar .community-link small,.sidebar .sidebar-bottom .upgrade-card,.sidebar .profile-mini span:nth-child(2),.sidebar .profile-mini .more{display:initial}
 .sidebar .side-label{display:block}.sidebar .community-label{display:flex}
