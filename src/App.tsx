@@ -4,6 +4,7 @@ import { ArrowUpRight, Menu, Bell, Bookmark, Clapperboard, Compass, Film, Flame,
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
 import TalentStudioExplorer from './TalentStudioExplorer';
+import CinemaLab from './CinemaLab';
 import { CommunityPage, MessagesPage } from './SocialPages';
 import { supabase } from './supabase';
 import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, searchMedia } from './api';
@@ -23,7 +24,7 @@ const demoPosts: FeedPost[] = [
 ];
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
-type Page = 'Home' | 'Discover' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile';
+type Page = 'Home' | 'Discover' | 'Cinema Lab' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile';
 
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
@@ -123,7 +124,7 @@ export default function App() {
   }, [user, active, query, catalogType, catalogGenre, catalogCompany, catalogActor, catalogSort, catalogPage]);
 
   const nav = [
-    { label: 'Home' as Page, icon: Home }, { label: 'Discover' as Page, icon: Compass },
+    { label: 'Home' as Page, icon: Home }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles },
     { label: 'Communities' as Page, icon: Users }, { label: 'Watchlist' as Page, icon: Bookmark },
     { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound },
   ];
@@ -159,7 +160,7 @@ export default function App() {
     setProfileBusy(false);
     setNotice(error ? 'ذخیره پروفایل انجام نشد؛ SQL را بررسی کن.' : 'پروفایل ذخیره شد.');
   };
-  const pageTitle = active === 'Discover' ? 'Discover films & series' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
+  const pageTitle = active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
 
   return <div className="app-shell">
     {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
@@ -205,6 +206,7 @@ export default function App() {
         {catalogLoading ? <div className="catalog-loading"><span className="loading-ring"/> Loading titles…</div> : catalog.length ? <div className="poster-grid">{catalog.map(item=><MediaCard key={item.media_type + '-' + item.id} item={item} onClick={()=>openMedia(item)}/>)}</div> : <div className="empty-panel"><Film size={28}/><h2>No titles match these filters.</h2><p>Try a different studio, cast member, or genre.</p></div>}
         <div className="catalog-pagination"><button disabled={catalogPage<=1||catalogLoading} onClick={()=>setCatalogPage(p=>Math.max(1,p-1))}>Previous</button><span>{catalogPage} / {catalogPages}</span><button disabled={catalogPage>=catalogPages||catalogLoading} onClick={()=>setCatalogPage(p=>Math.min(catalogPages,p+1))}>Next page <ArrowUpRight size={13}/></button></div>
       </section> : null}
+      {user && !query && active === 'Cinema Lab' ? <CinemaLab trending={trending} watchlist={watchlist} onOpenMedia={openMedia} onSave={item=>void toggleWatchlist(item)}/> : null}
       {user && !query && active === 'Watchlist' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">SAVED TO YOUR ACCOUNT</span><h1>{pageTitle}</h1></div></div>{watchlist.length ? <div className="poster-grid">{watchlist.map(item=><MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={()=>openMedia(item)}/>)}</div> : <div className="empty-panel"><Bookmark size={28}/><h2>Your watchlist is waiting.</h2><p>Save films and series to find them here on any device.</p><button className="join-button" onClick={()=>requireUser('Discover')}>Explore titles <ArrowUpRight size={14}/></button></div>}</section> : null}
       {user && !query && active === 'Profile' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">YOUR CINEMA IDENTITY</span><h1>{pageTitle}</h1></div></div><div className="profile-panel"><div className="profile-avatar-large">{profileName.slice(0,1).toUpperCase() || 'C'}</div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} /></label><label>Email<input value={user.email || ''} readOnly/></label><button className="join-button" disabled={profileBusy} onClick={saveProfile}>{profileBusy?'Saving…':'Save profile'}</button><button className="signout-button" onClick={async()=>{await supabase?.auth.signOut();setActive('Home');setQuery('');}}><LogOut size={15}/> Sign out</button></div></section> : null}
       {user && !query && active === 'Communities' ? <CommunityPage user={user} onNotice={setNotice}/> : null}
