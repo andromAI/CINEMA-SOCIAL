@@ -99,3 +99,46 @@ export async function getCompanyCredits(companyId: number, page = 1): Promise<Ca
   const results = [...movies.results.map(x => ({ ...x, media_type: 'movie' as const })), ...shows.results.map(x => ({ ...x, media_type: 'tv' as const }))].sort((x,y)=>(y.vote_average||0)-(x.vote_average||0));
   return { results, page, total_pages: Math.max(movies.total_pages, shows.total_pages), total_results: movies.total_results + shows.total_results };
 }
+
+
+export type PersonProfile = {
+  id: number; name: string; biography?: string; birthday?: string | null; deathday?: string | null;
+  place_of_birth?: string | null; known_for_department?: string; homepage?: string | null;
+  profile_path?: string | null; popularity?: number; imdb_id?: string | null;
+};
+export type CompanyProfile = {
+  id: number; name: string; description?: string; headquarters?: string; homepage?: string;
+  origin_country?: string; logo_path?: string | null; parent_company?: { id: number; name: string } | null;
+};
+export async function getPersonProfile(id: number): Promise<PersonProfile> {
+  return tmdb<PersonProfile>(`/person/${id}?language=en-US`);
+}
+export async function getCompanyProfile(id: number): Promise<CompanyProfile> {
+  return tmdb<CompanyProfile>(`/company/${id}`);
+}
+export async function getFeaturedPeople() {
+  const data = await tmdb<{ results: PersonProfile[] }>(`/person/popular?language=en-US&page=1`);
+  return data.results.slice(0, 10);
+}
+export async function getFeaturedCompanies() {
+  const names = ['Warner Bros.', 'Universal Pictures', 'Walt Disney Pictures', 'Sony Pictures', 'Paramount Pictures', '20th Century Studios', 'A24', 'Legendary Pictures'];
+  const found = await Promise.all(names.map(async name => {
+    try {
+      const data = await tmdb<{ results: CompanyProfile[] }>(`/search/company?query=${encodeURIComponent(name)}&page=1`);
+      return data.results[0];
+    } catch { return undefined; }
+  }));
+  return found.filter((company): company is CompanyProfile => Boolean(company));
+}
+export type ExternalRating = { source: string; value: string };
+export async function getExternalRatings(imdbId?: string) {
+  const key = import.meta.env.VITE_OMDB_API_KEY as string | undefined;
+  if (!key || !imdbId) return [] as ExternalRating[];
+  const response = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}`);
+  if (!response.ok) return [] as ExternalRating[];
+  const data = await response.json() as { Response?: string; Ratings?: ExternalRating[]; imdbRating?: string; Metascore?: string };
+  if (data.Response !== 'True') return [] as ExternalRating[];
+  const ratings = [...(data.Ratings || [])];
+  if (data.Metascore && data.Metascore !== 'N/A' && !ratings.some(r => r.Source === 'Metacritic')) ratings.push({ Source: 'Metacritic', Value: data.Metascore + '/100' } as unknown as ExternalRating);
+  return ratings.map(r => ({ source: r.source || (r as unknown as {Source?:string}).Source || 'External', value: r.value || (r as unknown as {Value?:string}).Value || '' })).filter(r => r.value);
+}
