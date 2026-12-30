@@ -26,6 +26,9 @@ export async function getNowPlaying() {
   return data.results;
 }
 
+export async function searchPeople(query: string): Promise<PersonProfile[]> { const data=await tmdb<{results:PersonProfile[]}>(`/search/person?query=${encodeURIComponent(query)}&include_adult=false&language=en-US&page=1`); return data.results; }
+export async function searchCompanies(query: string): Promise<CompanyProfile[]> { const data=await tmdb<{results:CompanyProfile[]}>(`/search/company?query=${encodeURIComponent(query)}&page=1`); return data.results; }
+
 export async function searchMedia(query: string) {
   const data = await tmdb<{ results: MediaItem[] }>(`/search/multi?query=${encodeURIComponent(query)}&include_adult=false&language=en-US&page=1`);
   return data.results.filter(item => item.media_type === 'movie' || item.media_type === 'tv');
