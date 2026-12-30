@@ -1,4 +1,5 @@
 import ProfileView from './ProfileView';
+import VideoDiscovery from './VideoDiscovery';
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ExternalLink, ImagePlus, MessageCircle, Send, Share2, Star, Upload, Video, X } from 'lucide-react';
@@ -215,6 +216,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       <img className="media-hero-poster" src={imageUrl(details.poster_path) || fallback} alt={title}/>
     </div>
 
+    <VideoDiscovery key={item.id + '-' + mediaType} title={title} />
     {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Biography, career history and screen credits' : 'Studio history, company information and productions'}</p>
 </div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>
       {profileLoading && <p>Loading…</p>}{profileError && <p>{profileError}</p>}
