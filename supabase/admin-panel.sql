@@ -71,9 +71,12 @@ create policy "Admins manage all profiles" on public.profiles for all to authent
 drop policy if exists "Admins moderate comments" on public.movie_comments;
 create policy "Admins moderate comments" on public.movie_comments for all to authenticated using(public.is_movean_admin()) with check(public.is_movean_admin());
 
--- Bootstrap the first administrator. Add the second admin after their email is confirmed.
+-- Bootstrap both administrators. The second account must have signed in to MOVEAN at least once.
 insert into public.site_admins(user_id,email)
 select id,lower(email) from auth.users where lower(email)='shabestaniarmia23@gmail.com'
+on conflict(user_id) do update set email=excluded.email,is_active=true;
+insert into public.site_admins(user_id,email)
+select id,lower(email) from auth.users where lower(email)='akamehsanian91@gmail.com'
 on conflict(user_id) do update set email=excluded.email,is_active=true;
 
 
