@@ -82,3 +82,19 @@ export async function discoverCatalog(filters: CatalogFilters): Promise<CatalogR
 export async function getDetails(id: number, type: MediaType) {
   return tmdb<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[] } }>(`/${type}/${id}?append_to_response=credits&language=en-US`);
 }
+
+
+export type PersonCredit = { id: number; media_type: MediaType; title?: string; name?: string; character?: string; job?: string; department?: string; poster_path: string | null; release_date?: string; first_air_date?: string; vote_average?: number };
+export async function getPersonCredits(personId: number): Promise<PersonCredit[]> {
+  const data = await tmdb<{ cast?: PersonCredit[]; crew?: PersonCredit[] }>(`/person/${personId}/combined_credits?language=en-US`);
+  const unique = new Map<string, PersonCredit>();
+  [...(data.cast || []), ...(data.crew || [])].forEach(credit => unique.set(`${credit.media_type}-${credit.id}`, credit));
+  return [...unique.values()].sort((x, y) => (y.release_date || y.first_air_date || '').localeCompare(x.release_date || x.first_air_date || ''));
+}
+export async function getCompanyCredits(companyId: number): Promise<PersonCredit[]> {
+  const [movies, shows] = await Promise.all([
+    tmdb<{ results: PersonCredit[] }>(`/discover/movie?with_companies=${companyId}&sort_by=popularity.desc&include_adult=false&language=en-US&page=1`),
+    tmdb<{ results: PersonCredit[] }>(`/discover/tv?with_companies=${companyId}&sort_by=popularity.desc&include_adult=false&language=en-US&page=1`),
+  ]);
+  return [...movies.results.map(x => ({ ...x, media_type: 'movie' as const })), ...shows.results.map(x => ({ ...x, media_type: 'tv' as const }))].sort((x,y)=>(y.vote_average||0)-(x.vote_average||0));
+}
