@@ -65,6 +65,8 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     const type = credit.media_type || (credit.first_air_date ? 'tv' : 'movie');
     // Reuse the app-level navigation so cast and studio credits open the full
     // MediaDetailPage instead of the legacy compact film modal.
+    // Close the actor/studio filmography panel before navigating to the selected title.
+    setProfile(null);
     onWatchInMovean({ ...credit, media_type: type } as MediaItem);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
