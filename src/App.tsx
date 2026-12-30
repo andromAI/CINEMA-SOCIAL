@@ -255,7 +255,7 @@ export default function App() {
 
       <footer className="footer"><span>© 2026 MOVEAN</span><span>MADE FOR THE LOVE OF STORIES</span><span>About · Guidelines · Privacy</span></footer>
     </main>
-    {selected && user && <MediaDetailPage item={selected} user={user} onBack={() => setSelected(null)} onNotice={setNotice} onToggleWatchlist={toggleWatchlist} saved={isSaved(selected)}/>}
+    {selected && user && <MediaDetailPage item={selected} user={user} onBack={() => setSelected(null)} onNotice={setNotice} onToggleWatchlist={toggleWatchlist} saved={isSaved(selected)} onWatchInMovean={openMedia}/>}
     {authOpen && <AuthModal user={user} onClose={()=>setAuthOpen(false)}/>}
     {showBackToTop && <button className="back-to-top" aria-label="Back to top" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>↑</button>}
     {notice && <div className="toast"><Sparkles size={16}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
