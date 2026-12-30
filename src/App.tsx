@@ -212,7 +212,7 @@ export default function App() {
       {user && !query && active === 'Communities' ? <CommunityPage user={user} onNotice={setNotice}/> : null}
       {user && !query && active === 'Messages' ? <MessagesPage user={user} onNotice={setNotice}/> : null}
 
-      <footer className="footer"><span>© 2026 CINEMA SOCIAL</span><span>MADE FOR THE LOVE OF STORIES</span><span>About · Guidelines · Privacy</span></footer>
+      <footer className="footer"><span>© 2026 MOVEAN</span><span>MADE FOR THE LOVE OF STORIES</span><span>About · Guidelines · Privacy</span></footer>
     </main>
     {selected && user && <MediaDetailPage item={selected} user={user} onBack={() => setSelected(null)} onNotice={setNotice} onToggleWatchlist={toggleWatchlist} saved={isSaved(selected)}/>}
     {authOpen && <AuthModal user={user} onClose={()=>setAuthOpen(false)}/>}
