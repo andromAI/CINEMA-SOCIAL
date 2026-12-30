@@ -8,7 +8,7 @@ import TalentStudioExplorer from './TalentStudioExplorer';
 import CinemaLab from './CinemaLab';
 import { CommunityPage, MessagesPage } from './SocialPages';
 import { supabase } from './supabase';
-import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, searchMedia } from './api';
+import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, searchMedia, searchPeople, searchCompanies, type PersonProfile, type CompanyProfile } from './api';
 import type { Genre } from './api';
 import type { FeedPost, MediaItem } from './types';
 
@@ -33,6 +33,10 @@ export default function App() {
   const [trending, setTrending] = useState<MediaItem[]>(demoTrending);
   const [nowPlaying, setNowPlaying] = useState<MediaItem[]>(demoTrending.slice(0, 4));
   const [query, setQuery] = useState('');
+  const [menuQuery, setMenuQuery] = useState('');
+  const [peopleResults, setPeopleResults] = useState<PersonProfile[]>([]);
+  const [companyResults, setCompanyResults] = useState<CompanyProfile[]>([]);
+  const [requestedProfile, setRequestedProfile] = useState<{kind:'person'|'company';id:number;name:string}|null>(null);
   const [results, setResults] = useState<MediaItem[]>([]);
   const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<MediaItem | null>(null);
@@ -105,13 +109,13 @@ export default function App() {
   }, [notice]);
 
   useEffect(() => {
-    if (!query.trim()) { setResults([]); setSearching(false); return; }
+    if (!query.trim()) { setResults([]); setPeopleResults([]); setCompanyResults([]); setSearching(false); return; }
     if (!user) { setResults([]); setSearching(false); return; }
     setSearching(true);
     const normalized = query.trim();
     const timer = window.setTimeout(() => {
       setRecentSearches(old => [normalized, ...old.filter(x => x.toLowerCase() !== normalized.toLowerCase())].slice(0, 6));
-      searchMedia(normalized).then(setResults).catch(() => setResults([])).finally(() => setSearching(false));
+      Promise.all([searchMedia(normalized), searchPeople(normalized), searchCompanies(normalized)]).then(([media, people, companies]) => { setResults(media); setPeopleResults(people.slice(0,8)); setCompanyResults(companies.slice(0,8)); }).catch(() => { setResults([]); setPeopleResults([]); setCompanyResults([]); }).finally(() => setSearching(false));
     }, 350);
     return () => window.clearTimeout(timer);
   }, [query, user]);
@@ -143,6 +147,7 @@ export default function App() {
         setMobileMenuOpen(true);
         window.setTimeout(() => document.querySelector<HTMLInputElement>('.search-wrap input')?.focus(), 300);
       }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); document.querySelector<HTMLInputElement>('.global-search input')?.focus(); }
       if (event.key === 'Escape') {
         if (mobileMenuOpen) setMobileMenuOpen(false);
         if (query) setQuery('');
@@ -203,23 +208,21 @@ export default function App() {
     {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
     <aside id="primary-sidebar" className={"sidebar " + (mobileMenuOpen ? "sidebar-open" : "")}>
       <a className="brand" href="#top" onClick={() => requireUser('Home')}><span className="brand-mark"><Clapperboard size={19}/></span><span>MOVEAN</span></a>
-      <div className="search-wrap"><Search size={17}/><input onKeyDown={e => { if (e.key === 'Enter') setMobileMenuOpen(false); }} value={query} onFocus={() => { if (!user) { setAuthOpen(true); setQuery(''); } }} onChange={e => setQuery(e.target.value)} placeholder={user ? "Search movies, series, people..." : "Sign in to search films"}/><kbd>⌘ K</kbd>{query && <button onClick={() => setQuery('')}><X size={15}/></button>}</div>{recentSearches.length > 0 && user && <div className="pv pv-bar">{recentSearches.map(r => <button key={r} onClick={() => { setQuery(r); setMobileMenuOpen(false); }}>{r}</button>)}<button onClick={() => setRecentSearches([])}>Clear history</button></div>}<div className="pv pv-bar"><button onClick={() => { const m = trending[Math.floor(Math.random() * trending.length)]; setMobileMenuOpen(false); if (m) openMedia(m); }}>Surprise me</button></div><div className="side-label">YOUR SPACE</div>
-      <nav>{nav.map(item => <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => requireUser(item.label)}><item.icon size={18}/><span>{item.label}</span>{item.label !== 'Home' && !user && <i className="nav-dot"/>}</button>)}</nav>
+      <div className="search-wrap menu-search"><Search size={17}/><input value={menuQuery} onChange={e=>setMenuQuery(e.target.value)} placeholder="Find a menu item..."/><kbd>MENU</kbd>{menuQuery && <button onClick={()=>setMenuQuery('')}><X size={14}/></button>}</div><div className="side-label">YOUR SPACE</div>
+      <nav>{nav.filter(item=>item.label.toLowerCase().includes(menuQuery.toLowerCase())).map(item => <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => requireUser(item.label)}><item.icon size={18}/><span>{item.label}</span>{item.label !== 'Home' && !user && <i className="nav-dot"/>}</button>)}</nav>{menuQuery && !nav.some(item=>item.label.toLowerCase().includes(menuQuery.toLowerCase())) && <p className="menu-no-results">No matching menu item.</p>}
       <div className="side-label community-label">YOUR COMMUNITIES <button onClick={() => requireUser('Communities')}><Plus size={15}/></button></div>
-      <button className="community-link" onClick={() => requireUser('Communities')}><span className="community-icon purple">✦</span><span>Sci-Fi Universe</span><small>2.4k</small></button>
-      <button className="community-link" onClick={() => requireUser('Communities')}><span className="community-icon orange">▣</span><span>Series Club</span><small>1.8k</small></button>
-      <button className="community-link" onClick={() => requireUser('Communities')}><span className="community-icon blue">◈</span><span>Film Makers</span><small>960</small></button>
+      {[['Sci-Fi Universe','2.4k','purple'],['Series Club','1.8k','orange'],['Film Makers','960','blue']].filter(([name])=>String(name).toLowerCase().includes(menuQuery.toLowerCase())).map(([name,count,color])=><button key={name} className="community-link" onClick={()=>requireUser('Communities')}><span className={`community-icon ${color}`}>✦</span><span>{name}</span><small>{count}</small></button>)}
       <div className="sidebar-bottom"><div className="upgrade-card"><Sparkles size={17}/><strong>Your next movie obsession awaits.</strong><span>Find your people. Share your stories.</span><button onClick={() => requireUser('Discover')}>Explore community <ArrowUpRight size={13}/></button></div><button className="profile-mini" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}><div className="avatar avatar-you">{(profileName || user?.email || 'A').slice(0,1).toUpperCase()}</div><span><b>{user ? profileName : 'Your profile'}</b><small>{user ? user.email : 'Sign in to join'}</small></span><span className="more">•••</span></button></div>
     </aside>
     <main className="main-content" id="top">
-      <header className="topbar"><button className="mobile-menu-toggle" aria-label="Open navigation menu" aria-controls="primary-sidebar" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button><div className="mobile-brand"><Clapperboard size={19}/> MOVEAN</div><nav className="top-pills" aria-label="Sections"><button className={active === 'Home' ? 'on' : ''} onClick={() => requireUser('Home')}>Home</button>{([['movie', 'Movies'], ['tv', 'TV shows'], ['all', 'Explore']] as const).map(([type, label]) => <button key={type} className={active === 'Discover' && catalogType === type ? 'on' : ''} onClick={() => { setCatalogType(type); setCatalogPage(1); requireUser('Discover'); }}>{label}</button>)}</nav><div className="top-actions"><button className="icon-button" onClick={() => user ? setNotice('You are all caught up!') : setAuthOpen(true)} aria-label="Notifications"><Bell size={19}/></button><button className="join-button" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}>{user ? 'My profile' : 'Join the community'} <ArrowUpRight size={14}/></button></div></header>
+      <header className="topbar"><button className="mobile-menu-toggle" aria-label="Open navigation menu" aria-controls="primary-sidebar" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button><div className="mobile-brand"><Clapperboard size={19}/> MOVEAN</div><div className="global-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} onFocus={()=>{if(!user){setAuthOpen(true);setQuery('');}}} placeholder="Search films, series, actors, studios..." aria-label="Search MOVEAN"/><kbd>⌘ K</kbd>{query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={15}/></button>}</div><nav className="top-pills" aria-label="Sections"><button className={active === 'Home' ? 'on' : ''} onClick={() => requireUser('Home')}>Home</button>{([['movie', 'Movies'], ['tv', 'TV shows'], ['all', 'Explore']] as const).map(([type, label]) => <button key={type} className={active === 'Discover' && catalogType === type ? 'on' : ''} onClick={() => { setCatalogType(type); setCatalogPage(1); requireUser('Discover'); }}>{label}</button>)}</nav><div className="top-actions"><button className="icon-button" onClick={() => user ? setNotice('You are all caught up!') : setAuthOpen(true)} aria-label="Notifications"><Bell size={19}/></button><button className="join-button" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}>{user ? 'My profile' : 'Join the community'} <ArrowUpRight size={14}/></button></div></header>
 
       {!user && active === 'Home' && !query ? <>
         <MoodHome onOpen={openMedia}/>
-        <TalentStudioExplorer onOpenMedia={openMedia}/>
+        <TalentStudioExplorer onOpenMedia={openMedia} requestedProfile={requestedProfile} onProfileRequestHandled={()=>setRequestedProfile(null)}/>
       </> : null}
 
-      {user && query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">TMDB LIBRARY</span><h1>Results for “{query}”</h1></div><span className="muted">{searching ? 'Searching…' : `${results.length} results`}</span></div><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => openMedia(item)}/>)}</div>{!searching && !results.length && <div className="empty-state">No titles found. Try another search.</div>}</section> : null}
+      {user && query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">MOVEAN GLOBAL SEARCH</span><h1>Results for “{query}”</h1><p>Films, series, actors and production companies — including close matches.</p></div><span className="muted">{searching ? 'Searching…' : `${results.length+peopleResults.length+companyResults.length} results`}</span></div><h2 className="search-group-title">Films &amp; series</h2><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => openMedia(item)}/>)}</div><h2 className="search-group-title">Actors &amp; filmmakers</h2><div className="directory-search-grid">{peopleResults.map(person=><button key={person.id} onClick={()=>{setRequestedProfile({kind:'person',id:person.id,name:person.name});setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{person.profile_path?<img src={imageUrl(person.profile_path,'w185')} alt=""/>:<UserRound size={22}/>}</span><b>{person.name}</b><small>{person.known_for_department||'Film professional'}</small></button>)}</div><h2 className="search-group-title">Production companies</h2><div className="directory-search-grid">{companyResults.map(company=><button key={company.id} onClick={()=>{setRequestedProfile({kind:'company',id:company.id,name:company.name});setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{company.logo_path?<img src={imageUrl(company.logo_path,'w185')} alt=""/>:<Film size={22}/>}</span><b>{company.name}</b><small>{company.origin_country||'Production company'}</small></button>)}</div>{!searching&&!results.length&&!peopleResults.length&&!companyResults.length&&<div className="empty-state">No close matches found. Try a shorter title or another spelling.</div>}}</section> : null}
 
       {user && !query && active === 'Home' ? <>
         <MoodHome onOpen={openMedia}/>
