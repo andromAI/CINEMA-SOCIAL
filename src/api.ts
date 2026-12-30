@@ -80,7 +80,7 @@ export async function discoverCatalog(filters: CatalogFilters): Promise<CatalogR
 }
 
 export async function getDetails(id: number, type: MediaType) {
-  return tmdb<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[] } }>(`/${type}/${id}?append_to_response=credits&language=en-US`);
+  return tmdb<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; number_of_episodes?: number; status?: string; tagline?: string; homepage?: string; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(`/${type}/${id}?append_to_response=credits,external_ids&language=en-US`);
 }
 
 
