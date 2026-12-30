@@ -91,10 +91,11 @@ export async function getPersonCredits(personId: number): Promise<PersonCredit[]
   [...(data.cast || []), ...(data.crew || [])].forEach(credit => unique.set(`${credit.media_type}-${credit.id}`, credit));
   return [...unique.values()].sort((x, y) => (y.release_date || y.first_air_date || '').localeCompare(x.release_date || x.first_air_date || ''));
 }
-export async function getCompanyCredits(companyId: number): Promise<PersonCredit[]> {
+export async function getCompanyCredits(companyId: number, page = 1): Promise<CatalogResult> {
   const [movies, shows] = await Promise.all([
-    tmdb<{ results: PersonCredit[] }>(`/discover/movie?with_companies=${companyId}&sort_by=popularity.desc&include_adult=false&language=en-US&page=1`),
-    tmdb<{ results: PersonCredit[] }>(`/discover/tv?with_companies=${companyId}&sort_by=popularity.desc&include_adult=false&language=en-US&page=1`),
+    tmdb<CatalogResult>(`/discover/movie?with_companies=${companyId}&sort_by=popularity.desc&include_adult=false&language=en-US&page=${page}`),
+    tmdb<CatalogResult>(`/discover/tv?with_companies=${companyId}&sort_by=popularity.desc&include_adult=false&language=en-US&page=${page}`),
   ]);
-  return [...movies.results.map(x => ({ ...x, media_type: 'movie' as const })), ...shows.results.map(x => ({ ...x, media_type: 'tv' as const }))].sort((x,y)=>(y.vote_average||0)-(x.vote_average||0));
+  const results = [...movies.results.map(x => ({ ...x, media_type: 'movie' as const })), ...shows.results.map(x => ({ ...x, media_type: 'tv' as const }))].sort((x,y)=>(y.vote_average||0)-(x.vote_average||0));
+  return { results, page, total_pages: Math.max(movies.total_pages, shows.total_pages), total_results: movies.total_results + shows.total_results };
 }
