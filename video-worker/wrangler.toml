@@ -5,6 +5,9 @@ compatibility_date = "2026-12-30"
 [vars]
 ALLOWED_ORIGIN = "*"
 
+[secrets]
+required = ["YOUTUBE_API_KEY"]
+
 [observability]
 enabled = true
 
