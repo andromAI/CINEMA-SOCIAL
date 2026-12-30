@@ -1,5 +1,5 @@
 import MoodHome from './MoodHome';
-import AdminPanel from './AdminPanel';
+import AdminPanel, { FeaturedHomepageLinks } from './AdminPanel';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowUpRight, Menu, Bell, Bookmark, Bot, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound, Shield } from 'lucide-react';
@@ -230,6 +230,7 @@ export default function App() {
 
       {!user && active === 'Home' && !query ? <>
         <MoodHome onOpen={openMedia}/>
+        <FeaturedHomepageLinks/>
         <TalentStudioExplorer onOpenMedia={openMedia} requestedProfile={requestedProfile} onProfileRequestHandled={()=>setRequestedProfile(null)}/>
       </> : null}
 
