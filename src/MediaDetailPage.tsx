@@ -61,17 +61,12 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     } catch { setProfileError('Could not load the complete profile. Some information may be unavailable.'); }
     finally { setProfileLoading(false); }
   };
-  const openFilmographyTitle = async (credit: PersonCredit) => {
+  const openFilmographyTitle = (credit: PersonCredit) => {
     const type = credit.media_type || (credit.first_air_date ? 'tv' : 'movie');
-    const basic = { ...credit, media_type: type } as MediaItem & { genres?: { id: number; name: string }[]; status?: string; runtime?: number; number_of_seasons?: number; homepage?: string; production_companies?: { id: number; name: string }[] };
-    setSelectedFilm(credit); setSelectedFilmDetails(basic); setFilmModalError(''); setFilmModalLoading(true);
-    try {
-      const data = await getDetails(credit.id, type);
-      setSelectedFilmDetails({ ...basic, ...data, media_type: type });
-    } catch {
-      // Keep the immediately available credit data visible even if the detail request fails.
-      setFilmModalError('Some extended details could not load. Basic title information is still available.');
-    } finally { setFilmModalLoading(false); }
+    // Reuse the app-level navigation so cast and studio credits open the full
+    // MediaDetailPage instead of the legacy compact film modal.
+    onWatchInMovean({ ...credit, media_type: type } as MediaItem);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
 
