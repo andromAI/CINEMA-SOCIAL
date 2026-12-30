@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Building2, ExternalLink, Star, UserRound, X } from 'lucide-react';
-import { getCompanyCredits, getCompanyProfile, getFeaturedCompanies, getFeaturedPeople, getPersonCredits, getPersonProfile, imageUrl, type CompanyProfile, type PersonCredit, type PersonProfile } from './api';
+import { getCompanyCredits, getCompanyProfile, getFeaturedCompanies, getFeaturedPeople, getPersonCredits, getPersonProfile, imageUrl, type CompanyProfile, type PersonProfile } from './api';
 import type { MediaItem } from './types';
 
 type Profile = { kind: 'person' | 'company'; id: number; name: string };
@@ -12,7 +12,7 @@ export default function TalentStudioExplorer({ onOpenMedia }: { onOpenMedia: (it
   const [selected, setSelected] = useState<Profile | null>(null);
   const [person, setPerson] = useState<PersonProfile | null>(null);
   const [company, setCompany] = useState<CompanyProfile | null>(null);
-  const [credits, setCredits] = useState<PersonCredit[]>([]);
+  const [credits, setCredits] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
