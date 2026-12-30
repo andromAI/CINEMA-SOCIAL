@@ -74,8 +74,9 @@ export async function discoverCatalog(filters: CatalogFilters): Promise<CatalogR
     const results = [...movies.results.map(item => ({ ...item, media_type: 'movie' as const })), ...shows.results.map(item => ({ ...item, media_type: 'tv' as const }))];
     return { results, page: filters.page, total_pages: Math.max(movies.total_pages, shows.total_pages), total_results: movies.total_results + shows.total_results };
   }
-  const data = await tmdb<CatalogResult>(`/discover/${filters.type}?${params.toString()}`);
-  return { ...data, results: data.results.map(item => ({ ...item, media_type: filters.type })) };
+  const mediaType: MediaType = filters.type === 'tv' ? 'tv' : 'movie';
+  const data = await tmdb<CatalogResult>(`/discover/${mediaType}?${params.toString()}`);
+  return { ...data, results: data.results.map(item => ({ ...item, media_type: mediaType })) };
 }
 
 export async function getDetails(id: number, type: MediaType) {
