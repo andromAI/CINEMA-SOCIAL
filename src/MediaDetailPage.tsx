@@ -26,6 +26,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
 }) {
   const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; external_ids?: { imdb_id?: string | null }; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(item);
   const [comments, setComments] = useState<CommentRow[]>([]);
+  const [playbackUrl, setPlaybackUrl] = useState('');
   const [externalRatings, setExternalRatings] = useState<ExternalRating[]>([]);
   const [body, setBody] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -129,6 +130,17 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
 
   useEffect(() => {
     let active = true;
+    setPlaybackUrl('');
+    if (supabase) {
+      supabase.from('admin_media_links').select('url')
+        .eq('media_id', item.id).eq('media_type', mediaType).eq('is_featured', true).maybeSingle()
+        .then(({ data }) => { if (active && data?.url && /\\.mp4(?:$|[?#])/i.test(data.url)) setPlaybackUrl(data.url); });
+    }
+    return () => { active = false; };
+  }, [item.id, mediaType]);
+
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     getDetails(item.id, mediaType).then(data => { if (active) setDetails({ ...item, ...data }); }).catch(() => undefined)
       .finally(() => { if (active) setLoading(false); });
@@ -214,6 +226,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       </div>
       <img className="media-hero-poster" src={imageUrl(details.poster_path) || fallback} alt={title}/>
     </div>
+    {playbackUrl && <section className="movean-title-player"><div><span className="eyebrow">AVAILABLE ON MOVEAN</span><h2>Watch this title</h2><p>Uploaded and published by the MOVEAN team.</p></div><video controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={playbackUrl}>Your browser does not support HTML video.</video></section>}
     {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Biography, career history and screen credits' : 'Studio history, company information and productions'}</p>
 </div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>
       {profileLoading && <p>Loading…</p>}{profileError && <p>{profileError}</p>}
