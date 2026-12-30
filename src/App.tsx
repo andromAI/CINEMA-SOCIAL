@@ -5,6 +5,7 @@ import { ArrowUpRight, Menu, Bell, Bookmark, Clapperboard, Compass, Film, Heart,
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
 import TalentStudioExplorer from './TalentStudioExplorer';
+import PeopleStudiosPage from './PeopleStudiosPage';
 import CinemaLab from './CinemaLab';
 import { CommunityPage, MessagesPage } from './SocialPages';
 import { supabase } from './supabase';
@@ -25,7 +26,7 @@ const demoPosts: FeedPost[] = [
 ];
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
-type Page = 'Home' | 'Discover' | 'Cinema Lab' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile';
+type Page = 'Home' | 'People & Studios' | 'Discover' | 'Cinema Lab' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile';
 
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
@@ -166,12 +167,12 @@ export default function App() {
   }, [recentSearches]);
 
   const nav = [
-    { label: 'Home' as Page, icon: Home }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles },
+    { label: 'Home' as Page, icon: Home }, { label: 'People & Studios' as Page, icon: UserRound }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles },
     { label: 'Communities' as Page, icon: Users }, { label: 'Watchlist' as Page, icon: Bookmark },
     { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound },
   ];
   const requireUser = (page: Page) => {
-    if (page === 'Home') { setActive('Home'); setQuery(''); setMobileMenuOpen(false); return; }
+    if (page === 'Home' || page === 'People & Studios') { setActive(page); setQuery(''); setMobileMenuOpen(false); return; }
     if (!user) { setNotice('برای ورود به این بخش ابتدا ثبت‌نام یا وارد حساب شو.'); setAuthOpen(true); return; }
     setActive(page); setQuery(''); setMobileMenuOpen(false);
   };
@@ -202,7 +203,7 @@ export default function App() {
     setProfileBusy(false);
     setNotice(error ? 'ذخیره پروفایل انجام نشد؛ SQL را بررسی کن.' : 'پروفایل ذخیره شد.');
   };
-  const pageTitle = active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
+  const pageTitle = active === 'People & Studios' ? 'People & Studios' : active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
 
   return <div className="app-shell">
     {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
@@ -229,6 +230,8 @@ export default function App() {
         <TalentStudioExplorer onOpenMedia={openMedia}/>
         <div className="content-grid"><section className="feed-section"><div className="section-heading"><div><span className="eyebrow">THE COMMUNITY</span><h2>Your feed</h2></div><button className="compose-button" onClick={()=>setNotice('Post creation is coming next.') }><Plus size={16}/> Create post</button></div><div className="posts">{demoPosts.map(post=><article className="post-card" key={post.id}><div className="post-top"><div className="avatar">{post.avatar}</div><div className="post-user"><b>{post.user}</b><span>@{post.handle} · {post.time}</span></div></div><p className="post-body">{post.body}</p><div className="post-actions"><button className={liked.includes(post.id)?'is-liked':''} onClick={()=>setLiked(old=>old.includes(post.id)?old.filter(x=>x!==post.id):[...old,post.id])}><Heart size={17} fill={liked.includes(post.id)?'currentColor':'none'}/>{post.likes+(liked.includes(post.id)?1:0)}</button><button onClick={()=>setNotice('Comments are coming next.')}><MessageCircle size={17}/>{post.comments}</button><button onClick={()=>setNotice('Share is coming next.')}><Send size={16}/>Share</button></div></article>)}</div></section><aside className="right-rail"><section className="rail-card"><div className="rail-heading"><div><span className="eyebrow">FRESH ON SCREEN</span><h3>Now playing</h3></div><Film size={18}/></div><div className="now-list">{nowPlaying.slice(0,4).map(item=><button className="now-item" key={item.id} onClick={()=>openMedia(item)}><img src={imageUrl(item.poster_path,'w185')||fallbackPoster(item)} alt=""/><span><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'TV SERIES':'IN CINEMAS'}</small><i><Star size={11} fill="currentColor"/> {(item.vote_average||0).toFixed(1)}</i></span></button>)}</div></section></aside></div>
       </> : null}
+
+      {!query && active === 'People & Studios' ? <PeopleStudiosPage onOpenMedia={openMedia}/> : null}
 
       {user && !query && active === 'Discover' ? <section className="page-section discover-page">
         <div className="section-heading"><div><span className="eyebrow">THE TMDB GLOBAL LIBRARY</span><h1>Explore films &amp; series</h1><p>Browse the catalog and narrow it down by genre, studio, cast, and popularity.</p></div><span className="catalog-total">{catalogTotal.toLocaleString()} TITLES</span></div>
