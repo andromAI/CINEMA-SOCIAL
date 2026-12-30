@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { ExternalLink, Play, Search, ShieldCheck, Video } from 'lucide-react';
 import './VideoDiscovery.css';
 
@@ -11,7 +12,7 @@ export default function VideoDiscovery({title}:{title:string}) {
   const [results,setResults]=useState<Result[]>([]), [selected,setSelected]=useState<Result|null>(null);
   const [loading,setLoading]=useState(false), [error,setError]=useState(''), [providers,setProviders]=useState<Payload['providers']>({});
   const [searched,setSearched]=useState(false);
-  const search=async(e?:React.FormEvent)=>{
+  const search=async(e?:FormEvent)=>{
     e?.preventDefault(); const term=query.trim(); if(term.length<2){setError('Enter at least two characters.');return;}
     setLoading(true);setError('');setSelected(null);
     try { const url=new URL('/api/search',API);url.searchParams.set('q',term);url.searchParams.set('source',source);
