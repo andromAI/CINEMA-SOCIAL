@@ -134,7 +134,7 @@ export type ExternalRating = { source: string; value: string };
 export async function getExternalRatings(imdbId?: string) {
   const key = import.meta.env.VITE_OMDB_API_KEY as string | undefined;
   if (!key || !imdbId) return [] as ExternalRating[];
-  const response = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}`);
+  const response = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}&tomatoes=true`);
   if (!response.ok) return [] as ExternalRating[];
   const data = await response.json() as { Response?: string; Ratings?: { Source: string; Value: string }[]; Metascore?: string };
   if (data.Response !== 'True') return [] as ExternalRating[];
