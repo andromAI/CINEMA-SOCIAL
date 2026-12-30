@@ -143,3 +143,13 @@ export async function getExternalRatings(imdbId?: string) {
   if (data.Metascore && data.Metascore !== 'N/A' && !ratings.some(r => r.Source === 'Metacritic')) ratings.push({ Source: 'Metacritic', Value: data.Metascore + '/100' });
   return ratings.map(r => ({ source: r.Source, value: r.Value })).filter(r => r.value && r.value !== 'N/A');
 }
+
+export type Provider = { provider_id: number; provider_name: string; logo_path: string; display_priority: number };
+export async function getProviders() {
+  const data = await tmdb<{ results: Provider[] }>('/watch/providers/movie?language=en-US&watch_region=US');
+  return data.results.sort((a, b) => a.display_priority - b.display_priority).slice(0, 18);
+}
+export async function getPicks(type: MediaType, query: string): Promise<MediaItem[]> {
+  const data = await tmdb<{ results: MediaItem[] }>(`/discover/${type}?language=en-US&include_adult=false&sort_by=popularity.desc&vote_count.gte=100&${query}`);
+  return data.results.map(item => ({ ...item, media_type: type }));
+}
