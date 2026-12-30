@@ -58,7 +58,7 @@ create policy "Admins manage media links" on public.admin_media_links for all to
 drop policy if exists "Public reads featured media links" on public.admin_media_links;
 create policy "Public reads featured media links" on public.admin_media_links for select to anon,authenticated using(is_featured=true);
 drop policy if exists "Public reads homepage announcement" on public.site_settings;
-create policy "Public reads homepage announcement" on public.site_settings for select to anon,authenticated using(key='announcement');
+create policy "Public reads homepage announcement" on public.site_settings for select to anon,authenticated using(key in ('announcement','homepage_banner_title','homepage_banner_body','homepage_banner_url'));
 grant select on public.site_settings to anon,authenticated;
 grant insert,update,delete on public.site_settings to authenticated;
 drop policy if exists "Admins manage site settings" on public.site_settings;
@@ -133,9 +133,11 @@ create table if not exists public.content_reports (
 );
 create index if not exists content_reports_status_created_idx on public.content_reports(status,created_at desc);
 alter table public.content_reports enable row level security;
-grant select,update,delete on public.content_reports to authenticated;
+grant select,insert,update,delete on public.content_reports to authenticated;
 drop policy if exists "Admins manage content reports" on public.content_reports;
 create policy "Admins manage content reports" on public.content_reports for all to authenticated using(public.is_movean_admin()) with check(public.is_movean_admin());
+drop policy if exists "Members submit content reports" on public.content_reports;
+create policy "Members submit content reports" on public.content_reports for insert to authenticated with check(reporter_id=auth.uid());
 
 create table if not exists public.site_categories (
  id uuid primary key default gen_random_uuid(),
