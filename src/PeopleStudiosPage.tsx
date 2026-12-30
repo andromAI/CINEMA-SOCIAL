@@ -157,7 +157,7 @@ export default function PeopleStudiosPage({ onOpenMedia }: { onOpenMedia: (item:
     onOpenMedia({ ...item, media_type: item.media_type || (item.first_air_date ? 'tv' : 'movie') });
   };
 
-  return <main className="ps-page">
+  return <div className="ps-page">
     <section className="ps-hero">
       <div className="ps-hero-orbit ps-orbit-one"/><div className="ps-hero-orbit ps-orbit-two"/>
       <div className="ps-hero-copy">
@@ -202,5 +202,5 @@ export default function PeopleStudiosPage({ onOpenMedia }: { onOpenMedia: (item:
     <footer className="ps-footer"><span>MOVEAN / PEOPLE &amp; STUDIOS</span><span>EVERY STORY HAS A CREATIVE DNA.</span></footer>
 
     {profileTarget&&<div className="ps-profile-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setProfileTarget(null);}}><section className="ps-profile-modal" role="dialog" aria-modal="true" aria-label={profileTarget.name+' profile'}><button className="ps-profile-close" onClick={()=>setProfileTarget(null)} aria-label="Close profile"><X size={19}/></button><div className="ps-profile-hero">{profileTarget.kind==='person'?<img src={imageUrl(profilePerson?.profile_path,'h632')} alt=""/>:<div className="ps-profile-company-logo">{profileCompany?.logo_path?<img src={imageUrl(profileCompany.logo_path,'w300')} alt=""/>:<Building2 size={42}/>}</div>}<div><span className="ps-kicker">{profileTarget.kind==='person'?'TALENT / PROFILE':'STUDIO / PROFILE'}</span><h2>{profilePerson?.name||profileCompany?.name||profileTarget.name}</h2><p>{profileTarget.kind==='person'?profilePerson?.known_for_department||'Film professional':[profileCompany?.headquarters,profileCompany?.origin_country].filter(Boolean).join(' · ')||'Production company'}</p>{profilePerson?.homepage&&<a href={profilePerson.homepage} target="_blank" rel="noreferrer">Official website ↗</a>}{profileCompany?.homepage&&<a href={profileCompany.homepage} target="_blank" rel="noreferrer">Official website ↗</a>}</div></div>{profileLoading&&<div className="ps-loading"><LoaderCircle size={18}/> Loading credits…</div>}{profileError&&<p className="ps-error">{profileError}</p>}{(profilePerson||profileCompany)&&<ProfileView key={profileTarget.kind+profileTarget.id} person={profilePerson} company={profileCompany} credits={profileCredits} onOpen={openTitle}/>}{profileTarget.kind==='company'&&companyPage<companyPages&&<button className="ps-load-more" disabled={profileLoading} onClick={()=>void loadMoreCompanyTitles()}>{profileLoading?'Loading…':'Load more productions'} <ArrowDownUp size={14}/></button>}</section></div>}
-  </main>;
+  </div>;
 }
