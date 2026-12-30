@@ -37,7 +37,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [profilePage, setProfilePage] = useState(1);
   const [profileTotalPages, setProfileTotalPages] = useState(1);
   const [selectedFilm, setSelectedFilm] = useState<PersonCredit | null>(null);
-  const [selectedFilmDetails, setSelectedFilmDetails] = useState<MediaItem | null>(null);
+  const [selectedFilmDetails, setSelectedFilmDetails] = useState<(MediaItem & { genres?: { id: number; name: string }[]; status?: string; runtime?: number; number_of_seasons?: number; homepage?: string; production_companies?: { id: number; name: string }[] }) | null>(null);
   const [filmModalLoading, setFilmModalLoading] = useState(false);
   const [filmModalError, setFilmModalError] = useState('');
   const profilePanelRef = useRef<HTMLElement | null>(null);
