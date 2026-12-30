@@ -39,3 +39,104 @@ create policy "Users can manage own watchlist" on public.user_watchlist for all 
 grant select, insert, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.user_watchlist to authenticated;
 grant usage, select on sequence public.user_watchlist_id_seq to authenticated;
+
+
+-- Social features: film reviews, media uploads, community membership, and lounge chat.
+create table if not exists public.movie_comments (
+  id uuid primary key default gen_random_uuid(),
+  media_id bigint not null,
+  media_type text not null check (media_type in ('movie', 'tv')),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null default 'Cinema member',
+  body text not null default '',
+  media_url text,
+  media_kind text check (media_kind in ('image', 'video')),
+  rating smallint check (rating between 1 and 5),
+  created_at timestamptz not null default now(),
+  constraint movie_comments_content_check check (length(trim(body)) > 0 or media_url is not null)
+);
+
+create index if not exists movie_comments_media_created_idx
+  on public.movie_comments (media_type, media_id, created_at desc);
+alter table public.movie_comments enable row level security;
+drop policy if exists "Signed-in users can read movie comments" on public.movie_comments;
+create policy "Signed-in users can read movie comments" on public.movie_comments
+  for select to authenticated using (true);
+drop policy if exists "Users can publish own movie comments" on public.movie_comments;
+create policy "Users can publish own movie comments" on public.movie_comments
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users can edit own movie comments" on public.movie_comments;
+create policy "Users can edit own movie comments" on public.movie_comments
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users can delete own movie comments" on public.movie_comments;
+create policy "Users can delete own movie comments" on public.movie_comments
+  for delete to authenticated using (auth.uid() = user_id);
+grant select, insert, update, delete on public.movie_comments to authenticated;
+
+create table if not exists public.community_memberships (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  community_slug text not null check (community_slug in ('sci-fi-universe', 'series-club', 'film-makers', 'classic-cinema')),
+  created_at timestamptz not null default now(),
+  primary key (user_id, community_slug)
+);
+alter table public.community_memberships enable row level security;
+drop policy if exists "Users can view own community memberships" on public.community_memberships;
+create policy "Users can view own community memberships" on public.community_memberships
+  for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "Users can join communities" on public.community_memberships;
+create policy "Users can join communities" on public.community_memberships
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users can leave communities" on public.community_memberships;
+create policy "Users can leave communities" on public.community_memberships
+  for delete to authenticated using (auth.uid() = user_id);
+grant select, insert, delete on public.community_memberships to authenticated;
+
+create table if not exists public.lounge_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null default 'Cinema member',
+  body text not null check (length(trim(body)) between 1 and 1500),
+  created_at timestamptz not null default now()
+);
+create index if not exists lounge_messages_created_idx on public.lounge_messages (created_at desc);
+alter table public.lounge_messages enable row level security;
+drop policy if exists "Signed-in users can read lounge messages" on public.lounge_messages;
+create policy "Signed-in users can read lounge messages" on public.lounge_messages
+  for select to authenticated using (true);
+drop policy if exists "Users can send own lounge messages" on public.lounge_messages;
+create policy "Users can send own lounge messages" on public.lounge_messages
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users can delete own lounge messages" on public.lounge_messages;
+create policy "Users can delete own lounge messages" on public.lounge_messages
+  for delete to authenticated using (auth.uid() = user_id);
+grant select, insert, delete on public.lounge_messages to authenticated;
+
+-- Public delivery for uploaded review media; uploads and deletes are limited to each user's folder.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('community-media', 'community-media', true, 6291456,
+  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'])
+on conflict (id) do update set
+  public = true,
+  file_size_limit = 6291456,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Users upload own community media" on storage.objects;
+create policy "Users upload own community media" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'community-media' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users delete own community media" on storage.objects;
+create policy "Users delete own community media" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'community-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Enable live updates for the shared lounge when the publication exists.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'lounge_messages'
+     ) then
+    alter publication supabase_realtime add table public.lounge_messages;
+  end if;
+end $$;
