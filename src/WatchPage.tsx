@@ -12,7 +12,7 @@ const dateOf = (item: MediaItem) => item.release_date || item.first_air_date || 
 export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
   const [category, setCategory] = useState<'all' | 'movie' | 'tv' | 'animation'>('all');
   const [tab, setTab] = useState<Tab>('trending');
-  const [search, setSearch] = useState('');
+  const [search] = useState('');
   const [heroIndex, setHeroIndex] = useState(0);
   const source = useMemo(() => {
     const merged = [...trending, ...nowPlaying];
