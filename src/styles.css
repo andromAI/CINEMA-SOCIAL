@@ -247,3 +247,14 @@
 .rating-source-card.cinema-score>small,.rating-source-card.cinema-score strong{color:#e8c397}
 .rating-source-note{display:block;margin-top:9px;line-height:1.5}
 @media(max-width:600px){.rating-hub{padding:10px}.rating-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rating-hub-heading{display:grid;gap:4px}}
+
+
+.film-modal-ratings{padding:16px 25px;border-bottom:1px solid #ffffff12}
+.film-modal-ratings h3{font:700 12px Manrope;margin:0 0 10px}
+.film-modal-ratings>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px}
+.film-modal-ratings>div>span{display:grid;gap:5px;padding:9px;border:1px solid #ffffff14;border-radius:7px;background:#151d28}
+.film-modal-ratings small{font-size:7px;color:#b99a76;letter-spacing:.6px}
+.film-modal-ratings b{font:800 16px Manrope;color:#f0ece5}
+.film-modal-ratings .film-modal-our-score{border-color:#9b744a66;background:#292219}
+.film-modal-ratings .film-modal-our-score b{color:#e8c397}
+@media(max-width:600px){.film-modal-ratings{padding:12px}.film-modal-ratings>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
