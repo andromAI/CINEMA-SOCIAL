@@ -81,7 +81,7 @@ export default function App() {
   useEffect(() => {
     if (!user || !supabase) { setIsAdmin(false); return; }
     let cancelled = false;
-    supabase.from('site_admins').select('user_id').eq('user_id', user.id).eq('is_active', true).maybeSingle().then(({ data }) => { if (!cancelled) setIsAdmin(Boolean(data)); });
+    supabase.rpc('is_movean_admin').then(({ data, error }) => { if (!cancelled) { setIsAdmin(!error && data === true); if (error) setNotice('Admin access check failed. Run the latest admin-panel.sql in Supabase.'); } });
     return () => { cancelled = true; };
   }, [user]);
 
