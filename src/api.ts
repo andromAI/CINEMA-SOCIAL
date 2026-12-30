@@ -31,6 +31,47 @@ export async function searchMedia(query: string) {
   return data.results.filter(item => item.media_type === 'movie' || item.media_type === 'tv');
 }
 
+export type Genre = { id: number; name: string };
+export type CatalogFilters = { type: 'all' | MediaType; genre: string; company: string; actor: string; sort: string; page: number };
+export type CatalogResult = { results: MediaItem[]; page: number; total_pages: number; total_results: number };
+
+export async function getGenres(type: MediaType = 'movie') {
+  const data = await tmdb<{ genres: Genre[] }>(`/genre/${type}/list?language=en-US`);
+  return data.genres;
+}
+
+export async function discoverCatalog(filters: CatalogFilters): Promise<CatalogResult> {
+  const params = new URLSearchParams({
+    language: 'en-US',
+    page: String(filters.page),
+    sort_by: filters.sort,
+    include_adult: 'false',
+    include_video: 'false',
+  });
+  if (filters.genre) params.set('with_genres', filters.genre);
+  if (filters.company.trim()) {
+    const found = await tmdb<{ results: { id: number; name: string }[] }>(`/search/company?query=${encodeURIComponent(filters.company.trim())}&page=1`);
+    if (found.results[0]) params.set('with_companies', String(found.results[0].id));
+    else return { results: [], page: filters.page, total_pages: 0, total_results: 0 };
+  }
+  if (filters.actor.trim()) {
+    const found = await tmdb<{ results: { id: number; name: string; known_for_department?: string }[] }>(`/search/person?query=${encodeURIComponent(filters.actor.trim())}&include_adult=false&language=en-US&page=1`);
+    const person = found.results.find(p => p.known_for_department === 'Acting') || found.results[0];
+    if (person) params.set('with_cast', String(person.id));
+    else return { results: [], page: filters.page, total_pages: 0, total_results: 0 };
+  }
+  if (filters.type === 'all') {
+    const [movies, shows] = await Promise.all([
+      tmdb<CatalogResult>(`/discover/movie?${params.toString()}`),
+      tmdb<CatalogResult>(`/discover/tv?${params.toString()}`),
+    ]);
+    const results = [...movies.results.map(item => ({ ...item, media_type: 'movie' as const })), ...shows.results.map(item => ({ ...item, media_type: 'tv' as const }))];
+    return { results, page: filters.page, total_pages: Math.max(movies.total_pages, shows.total_pages), total_results: movies.total_results + shows.total_results };
+  }
+  const data = await tmdb<CatalogResult>(`/discover/${filters.type}?${params.toString()}`);
+  return { ...data, results: data.results.map(item => ({ ...item, media_type: filters.type })) };
+}
+
 export async function getDetails(id: number, type: MediaType) {
-  return tmdb<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number }>(`/${type}/${id}?language=en-US`);
+  return tmdb<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[] } }>(`/${type}/${id}?append_to_response=credits&language=en-US`);
 }
