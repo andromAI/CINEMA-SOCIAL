@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ImagePlus, MessageCircle, Send, Star, Upload, Video, X } from 'lucide-react';
 import { getCompanyCredits, getDetails, getPersonCredits, imageUrl, type PersonCredit } from './api';
@@ -36,6 +36,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [profileError, setProfileError] = useState('');
   const [profilePage, setProfilePage] = useState(1);
   const [profileTotalPages, setProfileTotalPages] = useState(1);
+  const profilePanelRef = useRef<HTMLElement | null>(null);
   const mediaType = item.media_type || 'movie';
   const title = titleOf(details);
   const openProfile = async (next: { kind: 'person' | 'company'; id: number; name: string }) => {
@@ -71,6 +72,12 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     void loadComments();
     return () => { active = false; };
   }, [item.id, mediaType]);
+
+  useEffect(() => {
+    if (!profile) return;
+    const frame = window.requestAnimationFrame(() => profilePanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [profile]);
 
   const publish = async () => {
     if (!supabase || (!body.trim() && !file)) return;
@@ -128,7 +135,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       <img className="media-hero-poster" src={imageUrl(details.poster_path) || fallback} alt={title}/>
     </div>
 
-    {profile && <section className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Known screen appearances and crew credits' : 'Movies and series associated with this production company'}</p></div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>{profileLoading ? <div className="filmography-status">Loading titles…</div> : profileError ? <div className="filmography-status">{profileError}</div> : profileCredits.length ? <div className="filmography-grid">{profileCredits.map((credit,index)=><article className="filmography-item" key={credit.media_type+'-'+credit.id+'-'+index}><img src={imageUrl(credit.poster_path,'w185') || fallback} alt=""/><span><b>{credit.title || credit.name || 'Untitled'}</b><small>{(credit.release_date || credit.first_air_date || '').slice(0,4) || 'Year unknown'} · {credit.media_type === 'tv' ? 'Series' : 'Film'}</small><small>{credit.character || credit.job || 'Production credit'}</small>{credit.vote_average ? <small>★ {credit.vote_average.toFixed(1)}</small> : null}</span></article>)}</div> : <div className="filmography-status">No titles found.</div>}{profile.kind === 'company' && profilePage < profileTotalPages ? <button className="filmography-load-more" disabled={profileLoading} onClick={() => void loadMoreCompanyCredits()}>{profileLoading ? 'Loading…' : 'Load more titles'} <span>Page {profilePage} of {profileTotalPages}</span></button> : null}</section>}
+    {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Known screen appearances and crew credits' : 'Movies and series associated with this production company'}</p></div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>{profileLoading ? <div className="filmography-status">Loading titles…</div> : profileError ? <div className="filmography-status">{profileError}</div> : profileCredits.length ? <div className="filmography-grid">{profileCredits.map((credit,index)=><article className="filmography-item" key={credit.media_type+'-'+credit.id+'-'+index}><img src={imageUrl(credit.poster_path,'w185') || fallback} alt=""/><span><b>{credit.title || credit.name || 'Untitled'}</b><small>{(credit.release_date || credit.first_air_date || '').slice(0,4) || 'Year unknown'} · {credit.media_type === 'tv' ? 'Series' : 'Film'}</small><small>{credit.character || credit.job || 'Production credit'}</small>{credit.vote_average ? <small>★ {credit.vote_average.toFixed(1)}</small> : null}</span></article>)}</div> : <div className="filmography-status">No titles found.</div>}{profile.kind === 'company' && profilePage < profileTotalPages ? <button className="filmography-load-more" disabled={profileLoading} onClick={() => void loadMoreCompanyCredits()}>{profileLoading ? 'Loading…' : 'Load more titles'} <span>Page {profilePage} of {profileTotalPages}</span></button> : null}</section>}
     <div className="detail-columns">
       <section className="review-column">
         <div className="section-heading"><div><span className="eyebrow">YOUR VOICE MATTERS</span><h2>Write a review</h2></div><MessageCircle size={20}/></div>
