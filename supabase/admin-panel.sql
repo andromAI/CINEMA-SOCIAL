@@ -75,3 +75,45 @@ create policy "Admins moderate comments" on public.movie_comments for all to aut
 insert into public.site_admins(user_id,email)
 select id,lower(email) from auth.users where lower(email)='shabestaniarmia23@gmail.com'
 on conflict(user_id) do update set email=excluded.email,is_active=true;
+
+
+-- Super Admin directory management (RPCs keep auth.users private).
+create or replace function public.movean_add_admin(target_email text)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare target_id uuid;
+begin
+  if not public.is_movean_admin() then raise exception 'Administrator permission required'; end if;
+  select id into target_id from auth.users where lower(email)=lower(trim(target_email)) limit 1;
+  if target_id is null then raise exception 'This email has not created a MOVEAN account yet'; end if;
+  insert into public.site_admins(user_id,email,is_active)
+  select target_id,lower(trim(target_email)),true
+  on conflict(user_id) do update set email=excluded.email,is_active=true;
+end;
+$$;
+
+create or replace function public.movean_remove_admin(target_email text)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare target_id uuid;
+declare active_count integer;
+begin
+  if not public.is_movean_admin() then raise exception 'Administrator permission required'; end if;
+  select user_id into target_id from public.site_admins where lower(email)=lower(trim(target_email)) and is_active;
+  if target_id is null then raise exception 'Active administrator not found'; end if;
+  select count(*) into active_count from public.site_admins where is_active;
+  if active_count <= 1 then raise exception 'At least one active administrator must remain'; end if;
+  if target_id = auth.uid() then raise exception 'You cannot revoke your own access here'; end if;
+  update public.site_admins set is_active=false where user_id=target_id;
+end;
+$$;
+revoke all on function public.movean_add_admin(text) from public;
+revoke all on function public.movean_remove_admin(text) from public;
+grant execute on function public.movean_add_admin(text) to authenticated;
+grant execute on function public.movean_remove_admin(text) to authenticated;
