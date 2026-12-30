@@ -56,3 +56,14 @@ export default function AdminPanel({user}:{user:User}) {
   {tab==='logs'&&<div className="admin-panel-card"><h2>Admin activity log</h2><div className="admin-table-wrap"><table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Entity</th></tr></thead><tbody>{logs.map(row=><tr key={row.id}><td>{new Date(row.created_at).toLocaleString()}</td><td>{row.admin_email}</td><td>{row.action}</td><td>{row.entity}</td></tr>)}</tbody></table></div></div>}
  </section>;
 }
+
+export function FeaturedHomepageLinks() {
+ const [items,setItems]=useState<LinkRow[]>([]);
+ const [announcement,setAnnouncement]=useState('');
+ useEffect(()=>{if(!supabase)return;let live=true;Promise.all([
+  supabase.from('admin_media_links').select('*').eq('is_featured',true).order('created_at',{ascending:false}).limit(12),
+  supabase.from('site_settings').select('value').eq('key','announcement').maybeSingle()
+ ]).then(([links,setting])=>{if(!live)return;if(links.data)setItems(links.data as LinkRow[]);if(setting.data?.value)setAnnouncement(setting.data.value);});return()=>{live=false;};},[]);
+ if(!items.length&&!announcement)return null;
+ return <section className="admin-home-featured"><div className="section-heading"><div><span className="eyebrow">CURATED BY MOVEAN</span><h2>Featured on MOVEAN</h2></div></div>{announcement&&<p className="admin-home-announcement">{announcement}</p>}<div className="admin-home-links">{items.map(item=><a key={item.id} href={item.url} target="_blank" rel="noreferrer"><span>{item.media_type==='tv'?'SERIES':'FILM'}</span><b>{item.title}</b><small>Open link ↗</small></a>)}</div></section>;
+}
