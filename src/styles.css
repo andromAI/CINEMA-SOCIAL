@@ -141,3 +141,32 @@
 @media(max-width:600px){.filmography-panel{padding:14px}.filmography-heading h2{font-size:18px}.filmography-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:460px}.filmography-item{gap:7px;padding:6px}.filmography-item img{width:43px;height:65px}.detail-person-card{flex-basis:94px}.detail-person-card img,.detail-person-card .cast-placeholder{width:78px;height:94px}}
 
 .filmography-load-more{display:flex;align-items:center;justify-content:center;gap:12px;margin:15px auto 0;padding:10px 16px;border:1px solid #76583a;border-radius:7px;background:#211d18;color:#e5c49d;font-size:9px}.filmography-load-more span{color:#929baa;font-size:8px}.filmography-load-more:disabled{opacity:.55;cursor:wait}
+
+
+/* Interactive filmography title details */
+.filmography-item{appearance:none;width:100%;font:inherit;text-align:left;color:inherit;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.filmography-item:hover,.filmography-item:focus-visible{transform:translateY(-2px);border-color:#b88b5d;background:#171e29;outline:none;box-shadow:0 8px 22px #0005}
+.filmography-item:focus-visible{outline:2px solid #d6a76c;outline-offset:2px}
+.filmography-item em{font-style:normal;color:#d6a76c;font-size:8px;margin-top:auto;padding-top:3px}
+.film-modal-backdrop{position:fixed;z-index:90;inset:0;display:grid;place-items:center;padding:22px;background:rgba(2,5,10,.82);backdrop-filter:blur(9px);animation:film-modal-fade .18s ease-out}
+.film-modal{position:relative;width:min(850px,100%);max-height:min(88vh,820px);overflow-y:auto;border:1px solid #ffffff20;border-radius:17px;background:#101620;color:#f2f0ed;box-shadow:0 28px 90px #000b;scrollbar-width:thin;scrollbar-color:#72583e #151b25;animation:film-modal-rise .22s ease-out}
+.film-modal-close{position:sticky;z-index:3;top:12px;float:right;margin:12px 12px -48px 0;width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff35;border-radius:50%;background:#0b1018d9;color:#fff;backdrop-filter:blur(8px)}
+.film-modal-hero{min-height:340px;display:grid;grid-template-columns:155px minmax(0,1fr);align-items:center;gap:25px;padding:35px 32px;background-size:cover;background-position:center}
+.film-modal-hero>img{width:155px;max-height:235px;object-fit:cover;border-radius:9px;box-shadow:0 16px 40px #0009}
+.film-modal-hero h2{font:800 clamp(23px,4vw,36px) Manrope;margin:9px 0}
+.film-modal-hero p:not(.film-modal-meta){max-width:560px;color:#c2c8d2;font-size:11px;line-height:1.8}
+.film-modal-meta{color:#d8b58e;font-size:10px}
+.film-modal-homepage{display:inline-flex;align-items:center;gap:6px;margin-left:12px;color:#d9b58b;font-size:10px;text-decoration:none}
+.film-modal-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:18px 25px;border-bottom:1px solid #ffffff12}
+.film-modal-facts>div{display:grid;gap:7px;padding:12px;border:1px solid #ffffff12;border-radius:8px;background:#151d28}
+.film-modal-facts small{font-size:8px;letter-spacing:1.2px;color:#9b8872}
+.film-modal-facts b{font-size:10px;color:#e7e8eb;line-height:1.5}
+.film-modal-companies{padding:18px 25px 24px}
+.film-modal-companies h3{font:700 13px Manrope;margin:0 0 12px}
+.film-modal-companies>div{display:flex;flex-wrap:wrap;gap:8px}
+.film-modal-companies span{padding:8px 11px;border:1px solid #ffffff18;border-radius:7px;background:#171f2b;color:#c8cbd2;font-size:9px}
+.film-modal-companies small,.film-modal-state{color:#aab2bf;font-size:10px}
+.film-modal-state{min-height:250px;display:flex;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center}
+@keyframes film-modal-fade{from{opacity:0}to{opacity:1}}
+@keyframes film-modal-rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.film-modal-backdrop{padding:8px;align-items:end}.film-modal{max-height:92dvh;border-radius:15px 15px 8px 8px}.film-modal-hero{grid-template-columns:88px minmax(0,1fr);gap:13px;min-height:260px;padding:28px 15px 18px}.film-modal-hero>img{width:88px;max-height:140px}.film-modal-hero h2{font-size:20px}.film-modal-hero p:not(.film-modal-meta){font-size:9px;line-height:1.6}.film-modal-facts{padding:12px;gap:6px}.film-modal-facts>div{padding:8px}.film-modal-facts b{font-size:8px}.film-modal-companies{padding:14px}.film-modal-homepage{margin:10px 0 0}}
