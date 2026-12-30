@@ -33,7 +33,7 @@ export default function AuthModal({ onClose, user }: { onClose: () => void; user
   return <div className="auth-backdrop" onClick={onClose}><section className="auth-card" onClick={e => e.stopPropagation()}>
     <button className="auth-close" onClick={onClose} aria-label="Close"><X size={19}/></button>
     {user ? <><span className="auth-kicker">YOUR ACCOUNT</span><h2>You're signed in.</h2><p className="auth-subtitle">{user.email}</p><button className="auth-primary" onClick={async () => { await supabase?.auth.signOut(); onClose(); }}>Sign out</button></> : <>
-      <span className="auth-kicker">WELCOME TO CINEMA SOCIAL</span><h2>{mode === 'signin' ? 'Your stories start here.' : 'Join the community.'}</h2>
+      <span className="auth-kicker">WELCOME TO MOVEAN</span><h2>{mode === 'signin' ? 'Your stories start here.' : 'Join the community.'}</h2>
       <p className="auth-subtitle">Sign in to discover films, save your watchlist and connect with the community.</p>
       <div className="auth-providers"><button onClick={() => oauth('google')} disabled={busy}><span className="provider-logo google-logo"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"/></span> Continue with Google</button><button onClick={() => oauth('github')} disabled={busy}><span className="provider-logo github-logo"><Github size={19}/></span> Continue with GitHub</button></div>
       <div className="auth-divider"><span>OR WITH EMAIL</span></div>
@@ -42,7 +42,7 @@ export default function AuthModal({ onClose, user }: { onClose: () => void; user
         <label>Password<input type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} minLength={6} required value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
         <button className="auth-primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
       </form>
-      <p className="auth-switch">{mode === 'signin' ? 'New to Cinema Social?' : 'Already have an account?'} <button onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setMessage(''); }}>{mode === 'signin' ? 'Create an account' : 'Sign in'}</button></p>
+      <p className="auth-switch">{mode === 'signin' ? 'New to MOVEAN?' : 'Already have an account?'} <button onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setMessage(''); }}>{mode === 'signin' ? 'Create an account' : 'Sign in'}</button></p>
       {message && <p className="auth-message" role="status">{message}</p>}
       {!isSupabaseConfigured && <p className="auth-message">Supabase configuration is missing. Add the URL and publishable key to Cloudflare Pages build variables.</p>}
     </>}
