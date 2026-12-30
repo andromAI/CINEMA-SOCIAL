@@ -12,6 +12,7 @@ type CommentRow = {
   media_kind: 'image' | 'video' | null;
   created_at: string;
   author_name?: string;
+  rating?: number | null;
 };
 
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
