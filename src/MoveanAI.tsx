@@ -53,6 +53,22 @@ export default function MoveanAI({ user }: { user: User }) {
       window.setTimeout(() => inputRef.current?.focus(), 40);
     }
   };
+  const retryLast = async () => {
+    const lastUser = messages.filter(message => message.role === 'user').slice(-1)[0];
+    if (!lastUser || busy) return;
+    const history = messages.filter(message => message.id !== 'welcome').slice(-12);
+    setError(''); setBusy(true);
+    try {
+      const response = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }) });
+      const data = await response.json() as { reply?: string; error?: string };
+      if (!response.ok || !data.reply) throw new Error(data.error || 'MOVEAN AI could not answer right now.');
+      setMessages(old => [...old, { id: makeId(), role: 'assistant', content: data.reply!, createdAt: Date.now() }]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Connection failed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
   const clearChat = () => {
     setMessages([welcome]); setError(''); setShowStarters(true);
     try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
@@ -79,7 +95,7 @@ export default function MoveanAI({ user }: { user: User }) {
         <div className="mai-messages">
           {messages.map(message=><article key={message.id} className={'mai-message mai-'+message.role}><div className="mai-message-avatar">{message.role==='assistant'?<Bot size={16}/>:<UserRound size={16}/>}</div><div className="mai-message-body"><div className="mai-message-meta">{message.role==='assistant'?'MOVEAN AI':'YOU'}{message.role==='assistant'&&message.id!=='welcome'&&<button onClick={()=>void copyMessage(message)} title="Copy response"><Copy size={12}/>{copied===message.id?'Copied':''}</button>}</div><p>{message.content}</p></div></article>)}
           {busy&&<article className="mai-message mai-assistant"><div className="mai-message-avatar"><Bot size={16}/></div><div className="mai-message-body"><div className="mai-message-meta">MOVEAN AI</div><div className="mai-thinking"><span/><span/><span/> Thinking about cinema…</div></div></article>}
-          {error&&<div className="mai-error"><span>{error}</span><button onClick={()=>void sendMessage((messages.filter(m=>m.role==='user').slice(-1)[0]?.content)||'')}>Retry</button></div>}
+          {error&&<div className="mai-error"><span>{error}</span><button onClick={()=>void retryLast()}>Retry</button></div>}
           <div ref={bottomRef}/>
         </div>
         <form className="mai-composer" onSubmit={e=>{e.preventDefault();void sendMessage();}}><textarea ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage();}}} placeholder="Ask anything about films, series, or filmmaking…" rows={2} maxLength={3000}/><div className="mai-composer-bottom"><span>ENTER TO SEND · SHIFT + ENTER FOR A NEW LINE</span><button type="submit" disabled={!input.trim()||busy}>{busy?<LoaderCircle size={17} className="mai-spin"/>:<Send size={17}/>} Send</button></div></form>
