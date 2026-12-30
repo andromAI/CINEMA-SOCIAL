@@ -266,7 +266,8 @@ export default function App() {
       </section> : null}
       {user && !query && active === 'Profile' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">YOUR CINEMA IDENTITY</span><h1>{pageTitle}</h1></div></div><div className="profile-panel"><div className="profile-avatar-large">{profileName.slice(0,1).toUpperCase() || 'C'}</div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} /></label><label>Email<input value={user.email || ''} readOnly/></label><button className="join-button" disabled={profileBusy} onClick={saveProfile}>{profileBusy?'Saving…':'Save profile'}</button><button className="signout-button" onClick={async()=>{await supabase?.auth.signOut();setActive('Home');setQuery('');}}><LogOut size={15}/> Sign out</button></div></section> : null}
       {user && !query && active === 'Communities' ? <CommunityPage user={user} onNotice={setNotice}/> : null}
-      {user && !query && active === 'Messages' ? <MessagesPage user={user} onNotice={setNotice}/> : null}\n      {user && isAdmin && !query && active === 'Admin' ? <AdminPanel user={user}/> : null}
+      {user && !query && active === 'Messages' ? <MessagesPage user={user} onNotice={setNotice}/> : null}
+      {user && isAdmin && !query && active === 'Admin' ? <AdminPanel user={user}/> : null}
 
       <footer className="footer"><span>© 2026 MOVEAN</span><span>MADE FOR THE LOVE OF STORIES</span><span>About · Guidelines · Privacy</span></footer>
     </main>
