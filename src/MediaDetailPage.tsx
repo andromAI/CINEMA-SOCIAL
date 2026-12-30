@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ExternalLink, Film, ImagePlus, MessageCircle, Search, Send, Share2, Star, Tv, Upload, Video, X } from 'lucide-react';
-import { getCompanyCredits, getCompanyProfile, getPersonCredits, getPersonProfile, getDetails, imageUrl, type PersonCredit, type PersonProfile, type CompanyProfile } from './api';
+import { getCompanyCredits, getCompanyProfile, getPersonCredits, getPersonProfile, getDetails, getExternalRatings, imageUrl, type ExternalRating, type PersonCredit, type PersonProfile, type CompanyProfile } from './api';
 import { supabase } from './supabase';
 import type { MediaItem } from './types';
 
@@ -23,8 +23,9 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   item: MediaItem; user: User; onBack: () => void; onNotice: (message: string) => void;
   onToggleWatchlist: (item: MediaItem) => void; saved: boolean;
 }) {
-  const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(item);
+  const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; external_ids?: { imdb_id?: string | null }; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(item);
   const [comments, setComments] = useState<CommentRow[]>([]);
+  const [externalRatings, setExternalRatings] = useState<ExternalRating[]>([]);
   const [body, setBody] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -121,6 +122,14 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   }, [item.id, mediaType]);
 
   useEffect(() => {
+    let active = true;
+    setExternalRatings([]);
+    const imdbId = details.external_ids?.imdb_id;
+    if (imdbId) getExternalRatings(imdbId).then(values => { if (active) setExternalRatings(values); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [details.external_ids?.imdb_id]);
+
+  useEffect(() => {
     if (!profile) return;
     const frame = window.requestAnimationFrame(() => profilePanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return () => window.cancelAnimationFrame(frame);
@@ -174,6 +183,15 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
         <div className="media-meta-line"><span><Star size={15} fill="currentColor"/> {(details.vote_average || 0).toFixed(1)} / 10</span><span><CalendarDays size={14}/> {(details.release_date || details.first_air_date || '').slice(0,4) || 'Release date TBA'}</span><span>{details.runtime ? `${details.runtime} min` : details.number_of_seasons ? `${details.number_of_seasons} seasons` : mediaType.toUpperCase()}</span></div>
         <p>{details.overview || 'No synopsis is available yet.'}</p>
         <div className="media-genres">{details.genres?.map(genre => <span key={genre.id}>{genre.name}</span>)}</div>
+        <div className="rating-hub">
+          <div className="rating-hub-heading"><b>Ratings across the web</b><small>Independent sources · not combined with our community score</small></div>
+          <div className="rating-hub-grid">
+            <div className="rating-source-card"><small>TMDB</small><strong>{(details.vote_average || 0).toFixed(1)}<i>/10</i></strong><span>Community database</span></div>
+            {externalRatings.map(source => <div className="rating-source-card" key={source.source}><small>{source.source}</small><strong>{source.value}</strong><span>External rating</span></div>)}
+            <div className="rating-source-card cinema-score"><small>CINEMA SOCIAL</small><strong>{comments.filter(comment => typeof comment.rating === 'number').length ? (comments.filter(comment => typeof comment.rating === 'number').reduce((sum, comment) => sum + (comment.rating || 0), 0) / comments.filter(comment => typeof comment.rating === 'number').length * 2).toFixed(1) : '—'}<i>/10</i></strong><span>{comments.filter(comment => typeof comment.rating === 'number').length} member ratings · our score</span></div>
+          </div>
+          {!externalRatings.length && <small className="rating-source-note">IMDb, Rotten Tomatoes and Metacritic ratings appear when an OMDb key is configured and a matching record exists.</small>}
+        </div>
         {!!details.production_companies?.length && <div className="detail-companies"><small>PRODUCTION COMPANIES · SELECT TO EXPLORE</small><div className="detail-horizontal-scroll">{details.production_companies.map(company=><button className="detail-company-card" key={company.id} onClick={() => void openProfile({kind:'company',id:company.id,name:company.name})}>{company.logo_path ? <img src={imageUrl(company.logo_path,'w185')} alt=""/> : <Building2 size={20}/>}<b>{company.name}</b>{company.origin_country ? <i>{company.origin_country}</i> : null}<span>Explore titles</span></button>)}</div></div>}
         {!!details.credits?.cast?.length && <div className="detail-cast"><small>CAST · SELECT AN ACTOR FOR THEIR FILMOGRAPHY</small><div className="detail-horizontal-scroll">{details.credits.cast.map(person=><button className="detail-person-card" key={person.id} onClick={() => void openProfile({kind:'person',id:person.id,name:person.name})}>{person.profile_path ? <img src={imageUrl(person.profile_path,'w185')} alt=""/> : <i className="cast-placeholder">{person.name.slice(0,1)}</i>}<b>{person.name}</b><small>{person.character || 'Cast'}</small><span>View filmography</span></button>)}</div></div>}
         {!!details.credits?.crew?.length && <div className="detail-cast detail-crew"><small>CREATORS & CREW · DIRECTORS, WRITERS AND PRODUCERS</small><div className="detail-horizontal-scroll">{details.credits.crew.filter((person,index,all)=>['Director','Writer','Screenplay','Producer','Executive Producer','Creator','Story'].includes(person.job || '') && all.findIndex(x=>x.id===person.id && x.job===person.job)===index).slice(0,24).map(person=><button className="detail-person-card crew-card" key={person.id+'-'+person.job} onClick={() => void openProfile({kind:'person',id:person.id,name:person.name})}>{person.profile_path ? <img src={imageUrl(person.profile_path,'w185')} alt=""/> : <i className="cast-placeholder">{person.name.slice(0,1)}</i>}<b>{person.name}</b><small>{person.job || person.department || 'Crew'}</small><span>View credits</span></button>)}</div></div>}
