@@ -232,3 +232,18 @@
 .talent-bio>p{margin:10px 0;color:#b7bfca;font-size:10px;line-height:1.8;white-space:pre-line}
 .profile-history{display:block;color:#a5adba;font-size:8px;margin-top:8px}.profile-official-link{margin-top:7px}
 @media(max-width:600px){.talent-studio-section{padding:14px;margin:22px 0}.talent-profile-backdrop{padding:7px;align-items:end}.talent-profile-modal{max-height:93dvh;border-radius:14px 14px 8px 8px}.talent-profile-top{grid-template-columns:85px minmax(0,1fr);gap:12px;padding:22px 13px 15px;min-height:145px}.talent-profile-top>img{width:82px;height:112px}.talent-studio-logo{width:80px}.talent-profile-facts,.talent-facts{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px;gap:6px}.talent-profile-bio,.talent-profile-filmography{padding:13px}.talent-profile-titles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.talent-profile-titles img{height:105px}.studio-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Multi-source rating panel; the site's community score remains independent */
+.rating-hub{margin:16px 0 18px;padding:13px;border:1px solid #ffffff18;border-radius:10px;background:#0d141e}
+.rating-hub-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rating-hub-heading b{font:700 11px Manrope;color:#f0e8dd}.rating-hub-heading small,.rating-source-note{font-size:8px;color:#8993a2}
+.rating-hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+.rating-source-card{min-height:76px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:10px;border:1px solid #ffffff14;border-radius:8px;background:#151e29}
+.rating-source-card>small{font-size:8px;letter-spacing:.8px;color:#b99a76}
+.rating-source-card strong{font:800 19px Manrope;color:#f2eee8}.rating-source-card strong i{font:500 9px Manrope;color:#8f99a7;margin-left:3px}
+.rating-source-card>span{font-size:7px;color:#8993a2}
+.rating-source-card.cinema-score{border-color:#9b744a66;background:linear-gradient(145deg,#2b241d,#171d27)}
+.rating-source-card.cinema-score>small,.rating-source-card.cinema-score strong{color:#e8c397}
+.rating-source-note{display:block;margin-top:9px;line-height:1.5}
+@media(max-width:600px){.rating-hub{padding:10px}.rating-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rating-hub-heading{display:grid;gap:4px}}
