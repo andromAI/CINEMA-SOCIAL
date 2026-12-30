@@ -1,11 +1,12 @@
 import MoodHome from './MoodHome';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowUpRight, Menu, Bell, Bookmark, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound } from 'lucide-react';
+import { ArrowUpRight, Menu, Bell, Bookmark, Bot, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound } from 'lucide-react';
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
 import TalentStudioExplorer from './TalentStudioExplorer';
 import PeopleStudiosPage from './PeopleStudiosPage';
+import MoveanAI from './MoveanAI';
 import CinemaLab from './CinemaLab';
 import { CommunityPage, MessagesPage } from './SocialPages';
 import { supabase } from './supabase';
@@ -26,7 +27,7 @@ const demoPosts: FeedPost[] = [
 ];
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
-type Page = 'Home' | 'People & Studios' | 'Discover' | 'Cinema Lab' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile';
+type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile';
 
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
@@ -167,7 +168,7 @@ export default function App() {
   }, [recentSearches]);
 
   const nav = [
-    { label: 'Home' as Page, icon: Home }, { label: 'People & Studios' as Page, icon: UserRound }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles },
+    { label: 'Home' as Page, icon: Home }, { label: 'People & Studios' as Page, icon: UserRound }, { label: 'MOVEAN AI' as Page, icon: Bot }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles },
     { label: 'Communities' as Page, icon: Users }, { label: 'Watchlist' as Page, icon: Bookmark },
     { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound },
   ];
@@ -203,7 +204,7 @@ export default function App() {
     setProfileBusy(false);
     setNotice(error ? 'ذخیره پروفایل انجام نشد؛ SQL را بررسی کن.' : 'پروفایل ذخیره شد.');
   };
-  const pageTitle = active === 'People & Studios' ? 'People & Studios' : active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
+  const pageTitle = active === 'People & Studios' ? 'People & Studios' : active === 'MOVEAN AI' ? 'MOVEAN AI' : active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
 
   return <div className="app-shell">
     {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
@@ -232,6 +233,7 @@ export default function App() {
       </> : null}
 
       {!query && active === 'People & Studios' ? <PeopleStudiosPage onOpenMedia={openMedia}/> : null}
+      {user && !query && active === 'MOVEAN AI' ? <MoveanAI user={user}/> : null}
 
       {user && !query && active === 'Discover' ? <section className="page-section discover-page">
         <div className="section-heading"><div><span className="eyebrow">THE TMDB GLOBAL LIBRARY</span><h1>Explore films &amp; series</h1><p>Browse the catalog and narrow it down by genre, studio, cast, and popularity.</p></div><span className="catalog-total">{catalogTotal.toLocaleString()} TITLES</span></div>
