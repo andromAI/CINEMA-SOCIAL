@@ -28,9 +28,30 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [rating, setRating] = useState(0);\n  const [profile, setProfile] = useState<{ kind: 'person' | 'company'; id: number; name: string } | null>(null);\n  const [profileCredits, setProfileCredits] = useState<PersonCredit[]>([]);\n  const [profileLoading, setProfileLoading] = useState(false);\n  const [profileError, setProfileError] = useState('');\n  const [profilePage, setProfilePage] = useState(1);\n  const [profileTotalPages, setProfileTotalPages] = useState(1);
+  const [rating, setRating] = useState(0);
+  const [profile, setProfile] = useState<{ kind: 'person' | 'company'; id: number; name: string } | null>(null);
+  const [profileCredits, setProfileCredits] = useState<PersonCredit[]>([]);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profilePage, setProfilePage] = useState(1);
+  const [profileTotalPages, setProfileTotalPages] = useState(1);
   const mediaType = item.media_type || 'movie';
-  const title = titleOf(details);\n  const openProfile = async (next: { kind: 'person' | 'company'; id: number; name: string }) => {\n    setProfile(next); setProfileCredits([]); setProfileError(''); setProfileLoading(true); setProfilePage(1); setProfileTotalPages(1);\n    try {\n      if (next.kind === 'person') setProfileCredits(await getPersonCredits(next.id));\n      else { const result = await getCompanyCredits(next.id, 1); setProfileCredits(result.results); setProfileTotalPages(Math.min(result.total_pages, 500)); }\n    } catch { setProfileError('Could not load the filmography. Please try again.'); }\n    finally { setProfileLoading(false); }\n  };\n  const loadMoreCompanyCredits = async () => {\n    if (!profile || profile.kind !== 'company' || profileLoading || profilePage >= profileTotalPages) return;\n    const nextPage = profilePage + 1; setProfileLoading(true);\n    try { const result = await getCompanyCredits(profile.id, nextPage); setProfileCredits(current => [...current, ...result.results]); setProfilePage(nextPage); }\n    catch { setProfileError('Could not load more titles. Please try again.'); }\n    finally { setProfileLoading(false); }\n  };
+  const title = titleOf(details);
+  const openProfile = async (next: { kind: 'person' | 'company'; id: number; name: string }) => {
+    setProfile(next); setProfileCredits([]); setProfileError(''); setProfileLoading(true); setProfilePage(1); setProfileTotalPages(1);
+    try {
+      if (next.kind === 'person') setProfileCredits(await getPersonCredits(next.id));
+      else { const result = await getCompanyCredits(next.id, 1); setProfileCredits(result.results); setProfileTotalPages(Math.min(result.total_pages, 500)); }
+    } catch { setProfileError('Could not load the filmography. Please try again.'); }
+    finally { setProfileLoading(false); }
+  };
+  const loadMoreCompanyCredits = async () => {
+    if (!profile || profile.kind !== 'company' || profileLoading || profilePage >= profileTotalPages) return;
+    const nextPage = profilePage + 1; setProfileLoading(true);
+    try { const result = await getCompanyCredits(profile.id, nextPage); setProfileCredits(current => [...current, ...result.results]); setProfilePage(nextPage); }
+    catch { setProfileError('Could not load more titles. Please try again.'); }
+    finally { setProfileLoading(false); }
+  };
 
   const loadComments = async () => {
     if (!supabase) return;
