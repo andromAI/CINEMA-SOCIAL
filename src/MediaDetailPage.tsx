@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, Film, ImagePlus, MessageCircle, Send, Star, Upload, UserRound, Video, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ImagePlus, MessageCircle, Send, Star, Upload, Video, X } from 'lucide-react';
 import { getCompanyCredits, getDetails, getPersonCredits, imageUrl, type PersonCredit } from './api';
 import { supabase } from './supabase';
 import type { MediaItem } from './types';
@@ -17,6 +17,7 @@ type CommentRow = {
 
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallback = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1200';
+const normalizeCompanyCredits = (items: MediaItem[]): PersonCredit[] => items.map(credit => ({ ...credit, media_type: credit.media_type || (credit.first_air_date ? 'tv' : 'movie') } as PersonCredit));
 
 export default function MediaDetailPage({ item, user, onBack, onNotice, onToggleWatchlist, saved }: {
   item: MediaItem; user: User; onBack: () => void; onNotice: (message: string) => void;
@@ -41,14 +42,14 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     setProfile(next); setProfileCredits([]); setProfileError(''); setProfileLoading(true); setProfilePage(1); setProfileTotalPages(1);
     try {
       if (next.kind === 'person') setProfileCredits(await getPersonCredits(next.id));
-      else { const result = await getCompanyCredits(next.id, 1); setProfileCredits(result.results); setProfileTotalPages(Math.min(result.total_pages, 500)); }
+      else { const result = await getCompanyCredits(next.id, 1); setProfileCredits(normalizeCompanyCredits(result.results)); setProfileTotalPages(Math.min(result.total_pages, 500)); }
     } catch { setProfileError('Could not load the filmography. Please try again.'); }
     finally { setProfileLoading(false); }
   };
   const loadMoreCompanyCredits = async () => {
     if (!profile || profile.kind !== 'company' || profileLoading || profilePage >= profileTotalPages) return;
     const nextPage = profilePage + 1; setProfileLoading(true);
-    try { const result = await getCompanyCredits(profile.id, nextPage); setProfileCredits(current => [...current, ...result.results]); setProfilePage(nextPage); }
+    try { const result = await getCompanyCredits(profile.id, nextPage); setProfileCredits(current => [...current, ...normalizeCompanyCredits(result.results)]); setProfilePage(nextPage); }
     catch { setProfileError('Could not load more titles. Please try again.'); }
     finally { setProfileLoading(false); }
   };
