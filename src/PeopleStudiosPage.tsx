@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownUp, ArrowRight, Building2, Check, Clapperboard, Film, LoaderCircle, Network, Search, Sparkles, Star, UserRound, Users, X } from 'lucide-react';
-import { getCompanyCredits, getCompanyProfile, getFeaturedCompanies, getFeaturedPeople, getPersonCredits, getPersonProfile, imageUrl, searchCompanies, searchPeople, type CompanyProfile, type PersonCredit, type PersonProfile } from './api';
+import { getCompanyCredits, getCompanyProfile, getDetails, getFeaturedCompanies, getFeaturedPeople, getPersonCredits, getPersonProfile, imageUrl, searchCompanies, searchPeople, type CompanyProfile, type PersonCredit, type PersonProfile } from './api';
 import type { MediaItem } from './types';
 import ProfileView from './ProfileView';
 
 type ProfileTarget = { kind: 'person' | 'company'; id: number; name: string };
 type SharedTitle = PersonCredit & { matchedNames: string[] };
 type PairStat = { people: [string, string]; count: number; titles: PersonCredit[] };
+type CollaboratorStat = { id: number; name: string; roles: string[]; projects: string[] };
 
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const yearOf = (item: MediaItem) => (item.release_date || item.first_air_date || '').slice(0, 4);
@@ -31,6 +32,8 @@ export default function PeopleStudiosPage({ onOpenMedia }: { onOpenMedia: (item:
   const [matcherError, setMatcherError] = useState('');
   const [sharedTitles, setSharedTitles] = useState<SharedTitle[]>([]);
   const [pairStats, setPairStats] = useState<PairStat[]>([]);
+  const [collaboratorStats, setCollaboratorStats] = useState<CollaboratorStat[]>([]);
+  const [networkLoading, setNetworkLoading] = useState(false);
   const [resultType, setResultType] = useState<'all' | 'movie' | 'tv'>('all');
   const [hasSearched, setHasSearched] = useState(false);
 
@@ -129,12 +132,12 @@ export default function PeopleStudiosPage({ onOpenMedia }: { onOpenMedia: (item:
   const addPerson = (person: PersonProfile) => {
     if (selectedPeople.some(p => p.id === person.id) || selectedPeople.length >= 5) return;
     setSelectedPeople(current => [...current, person]);
-    setMatcherQuery(''); setMatcherSuggestions([]); setMatcherError(''); setSharedTitles([]); setPairStats([]); setHasSearched(false);
+    setMatcherQuery(''); setMatcherSuggestions([]); setMatcherError(''); setSharedTitles([]); setPairStats([]); setCollaboratorStats([]); setHasSearched(false);
   };
 
   const findSharedTitles = async () => {
     if (selectedPeople.length < 2) { setMatcherError('Choose at least two people to find their shared projects.'); return; }
-    setMatcherBusy(true); setMatcherError(''); setHasSearched(true); setSharedTitles([]); setPairStats([]);
+    setMatcherBusy(true); setMatcherError(''); setHasSearched(true); setSharedTitles([]); setPairStats([]); setCollaboratorStats([]);
     try {
       const creditsByPerson = await Promise.all(selectedPeople.map(person => getPersonCredits(person.id)));
       const pairResults: PairStat[] = [];
@@ -152,10 +155,34 @@ export default function PeopleStudiosPage({ onOpenMedia }: { onOpenMedia: (item:
         .map(credit => ({ ...credit, media_type: credit.media_type || (credit.first_air_date ? 'tv' : 'movie'), matchedNames: selectedPeople.map(person => person.name) }))
         .sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
       setSharedTitles(shared);
+      if (shared.length) {
+        setNetworkLoading(true);
+        const detailResults = await Promise.all(shared.slice(0, 6).map(async item => {
+          try { return await getDetails(item.id, item.media_type); } catch { return null; }
+        }));
+        const collaborators = new Map<number, CollaboratorStat>();
+        detailResults.filter(Boolean).forEach(detail => {
+          const project = titleOf(detail as MediaItem);
+          (detail as NonNullable<typeof detailResults[number]>)?.credits?.crew?.forEach(person => {
+            const department = (person.department || '').toLowerCase();
+            if (!person.id || !person.name || (department !== 'directing' && department !== 'writing')) return;
+            const current = collaborators.get(person.id) || { id: person.id, name: person.name, roles: [], projects: [] };
+            const role = person.job || (department === 'directing' ? 'Director' : 'Writer');
+            if (!current.roles.includes(role)) current.roles.push(role);
+            if (!current.projects.includes(project)) current.projects.push(project);
+            collaborators.set(person.id, current);
+          });
+        });
+        setCollaboratorStats([...collaborators.values()].sort((a,b) => b.projects.length - a.projects.length).slice(0, 12));
+        setNetworkLoading(false);
+      } else {
+        setCollaboratorStats([]);
+      }
       if (!shared.length) setMatcherError(pairResults.some(pair => pair.count > 0)
         ? 'No single title includes every selected person. The pairwise collaboration map below shows who has worked together.'
         : 'No shared credits were found for this combination. Try another person or remove one selection.');
     } catch {
+      setNetworkLoading(false);
       setMatcherError('Could not compare credits. Please try again in a moment.');
     } finally { setMatcherBusy(false); }
   };
@@ -209,10 +236,10 @@ export default function PeopleStudiosPage({ onOpenMedia }: { onOpenMedia: (item:
         <div className="ps-matcher-top"><span>CAST &amp; CREW MATCHER</span><span>01 — 05 PEOPLE</span></div>
         <label className="ps-matcher-input"><Search size={18}/><input value={matcherQuery} onChange={e=>setMatcherQuery(e.target.value)} placeholder="Search a person to add…"/>{matcherSearching&&<LoaderCircle size={16} className="ps-spin"/>}</label>
         {matcherSuggestions.length>0&&<div className="ps-suggestions">{matcherSuggestions.map(p=><button key={p.id} onClick={()=>addPerson(p)}><span>{p.profile_path?<img src={imageUrl(p.profile_path,'w185')} alt=""/>:<UserRound size={19}/>}</span><b>{p.name}</b><small>{p.known_for_department||'Film professional'}</small><strong>+ Add</strong></button>)}</div>}
-        <div className="ps-selected-people">{selectedPeople.map((p,index)=><div className="ps-selected-chip" key={p.id}><span className="ps-chip-number">{index+1}</span>{p.profile_path?<img src={imageUrl(p.profile_path,'w185')} alt=""/>:<UserRound size={18}/>}<span><b>{p.name}</b><small>{p.known_for_department||'Film professional'}</small></span><button onClick={()=>{setSelectedPeople(old=>old.filter(x=>x.id!==p.id));setSharedTitles([]);setPairStats([]);setHasSearched(false);}} aria-label={`Remove ${p.name}`}><X size={14}/></button></div>)}
+        <div className="ps-selected-people">{selectedPeople.map((p,index)=><div className="ps-selected-chip" key={p.id}><span className="ps-chip-number">{index+1}</span>{p.profile_path?<img src={imageUrl(p.profile_path,'w185')} alt=""/>:<UserRound size={18}/>}<span><b>{p.name}</b><small>{p.known_for_department||'Film professional'}</small></span><button onClick={()=>{setSelectedPeople(old=>old.filter(x=>x.id!==p.id));setSharedTitles([]);setPairStats([]);setCollaboratorStats([]);setHasSearched(false);}} aria-label={`Remove ${p.name}`}><X size={14}/></button></div>)}
           {!selectedPeople.length&&<div className="ps-empty-selection"><Users size={25}/><span>Your collaboration lineup will appear here.</span><small>Add at least two people to begin.</small></div>}
         </div>
-        <div className="ps-matcher-actions"><span>{selectedPeople.length}/5 selected</span><button disabled={selectedPeople.length<2||matcherBusy} onClick={()=>void findSharedTitles()}>{matcherBusy?<><LoaderCircle size={16} className="ps-spin"/> Comparing credits…</>:<><Network size={16}/> Find shared projects <ArrowRight size={15}/></>}</button><button className="ps-reset" disabled={!selectedPeople.length&&!hasSearched} onClick={()=>{setSelectedPeople([]);setSharedTitles([]);setPairStats([]);setMatcherError('');setHasSearched(false);setResultType('all');}}>Reset</button></div>
+        <div className="ps-matcher-actions"><span>{selectedPeople.length}/5 selected</span><button disabled={selectedPeople.length<2||matcherBusy} onClick={()=>void findSharedTitles()}>{matcherBusy?<><LoaderCircle size={16} className="ps-spin"/> Comparing credits…</>:<><Network size={16}/> Find shared projects <ArrowRight size={15}/></>}</button><button className="ps-reset" disabled={!selectedPeople.length&&!hasSearched} onClick={()=>{setSelectedPeople([]);setSharedTitles([]);setPairStats([]);setCollaboratorStats([]);setMatcherError('');setHasSearched(false);setResultType('all');}}>Reset</button></div>
         {matcherError&&<p className="ps-matcher-error">{matcherError}</p>}
         {hasSearched&&!matcherBusy&&(sharedTitles.length>0||pairStats.length>0)&&<div className="ps-match-results">
           <div className="ps-match-heading"><div><span>COLLABORATION REPORT</span><h3>{sharedTitles.length} all-member {sharedTitles.length===1?'match':'matches'}</h3></div><span><Star size={13}/> Sorted by rating</span></div>
@@ -224,6 +251,7 @@ export default function PeopleStudiosPage({ onOpenMedia }: { onOpenMedia: (item:
           </div>
           <div className="ps-pairwise-head"><div><span>NETWORK OVERLAP</span><b>Who worked together?</b></div><small>Pairwise credits · any shared project</small></div>
           <div className="ps-pairwise-grid">{pairStats.map((pair,index)=><article className="ps-pair-card" key={pair.people.join('-')}><div className="ps-pair-line"><span>{String(index+1).padStart(2,'0')}</span><b>{pair.people[0]}</b><i>↔</i><b>{pair.people[1]}</b></div><strong>{pair.count}</strong><small>shared {pair.count===1?'project':'projects'}</small>{pair.titles.length>0&&<div className="ps-pair-titles">{pair.titles.map(title=><span key={mediaKey(title)}>{titleOf(title)}</span>)}</div>}</article>)}</div>
+          {(networkLoading||collaboratorStats.length>0)&&<div className="ps-creative-network"><div className="ps-creative-network-head"><div><span>CREATIVE DNA</span><b>Directors &amp; writers connected to this lineup</b><small>Credits analyzed from up to six shared projects</small></div>{networkLoading&&<LoaderCircle size={16} className="ps-spin"/>}</div>{collaboratorStats.length>0?<div className="ps-creative-nodes">{collaboratorStats.map(person=><article key={person.id} className="ps-creative-node"><span className="ps-creative-node-icon"><Clapperboard size={15}/></span><b>{person.name}</b><div>{person.roles.slice(0,3).map(role=><i key={role}>{role}</i>)}</div><small>{person.projects.length} connected {person.projects.length===1?'title':'titles'}</small></article>)}</div>:networkLoading?<div className="ps-network-loading">Mapping shared directors and writers…</div>:<div className="ps-network-loading">No directing or writing credits were returned for the shared titles.</div>}</div>}
           <div className="ps-results-toolbar"><div><b>Projects with the entire lineup</b><small>Only titles credited to every selected person</small></div><select value={resultType} onChange={event=>setResultType(event.target.value as 'all'|'movie'|'tv')} aria-label="Filter shared projects"><option value="all">Films &amp; series</option><option value="movie">Films only</option><option value="tv">Series only</option></select></div>
           {filteredSharedTitles.length>0?<div className="ps-match-grid">{filteredSharedTitles.slice(0,24).map(item=><button className="ps-match-card" key={mediaKey(item)} onClick={()=>openTitle(item)}><div className="ps-match-poster">{item.poster_path?<img loading="lazy" src={imageUrl(item.poster_path,'w342')} alt=""/>:<Film size={28}/>}<span>{item.media_type==='tv'?'SERIES':'FILM'}</span><b>↗</b></div><strong>{titleOf(item)}</strong><small>{yearOf(item)||'Year unknown'} · ★ {(item.vote_average||0).toFixed(1)}</small><span className="ps-match-credit">All {selectedPeople.length} selected people</span></button>)}</div>:<div className="ps-empty">No {resultType==='movie'?'film':resultType==='tv'?'series':'titles'} match this filter. Switch the filter to see the full overlap.</div>}
           {filteredSharedTitles.length>24&&<p className="ps-match-footnote">Showing 24 of {filteredSharedTitles.length} matching projects.</p>}
