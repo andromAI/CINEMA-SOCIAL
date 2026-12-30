@@ -80,7 +80,7 @@ export async function discoverCatalog(filters: CatalogFilters): Promise<CatalogR
 }
 
 export async function getDetails(id: number, type: MediaType) {
-  return tmdb<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; number_of_episodes?: number; status?: string; tagline?: string; homepage?: string; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(`/${type}/${id}?append_to_response=credits,external_ids&language=en-US`);
+  return tmdb<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; number_of_episodes?: number; status?: string; tagline?: string; homepage?: string; external_ids?: { imdb_id?: string | null }; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(`/${type}/${id}?append_to_response=credits,external_ids&language=en-US`);
 }
 
 
@@ -136,9 +136,9 @@ export async function getExternalRatings(imdbId?: string) {
   if (!key || !imdbId) return [] as ExternalRating[];
   const response = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}`);
   if (!response.ok) return [] as ExternalRating[];
-  const data = await response.json() as { Response?: string; Ratings?: ExternalRating[]; imdbRating?: string; Metascore?: string };
+  const data = await response.json() as { Response?: string; Ratings?: { Source: string; Value: string }[]; Metascore?: string };
   if (data.Response !== 'True') return [] as ExternalRating[];
   const ratings = [...(data.Ratings || [])];
-  if (data.Metascore && data.Metascore !== 'N/A' && !ratings.some(r => r.Source === 'Metacritic')) ratings.push({ Source: 'Metacritic', Value: data.Metascore + '/100' } as unknown as ExternalRating);
-  return ratings.map(r => ({ source: r.source || (r as unknown as {Source?:string}).Source || 'External', value: r.value || (r as unknown as {Value?:string}).Value || '' })).filter(r => r.value);
+  if (data.Metascore && data.Metascore !== 'N/A' && !ratings.some(r => r.Source === 'Metacritic')) ratings.push({ Source: 'Metacritic', Value: data.Metascore + '/100' });
+  return ratings.map(r => ({ source: r.Source, value: r.Value })).filter(r => r.value && r.value !== 'N/A');
 }
