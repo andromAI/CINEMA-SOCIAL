@@ -1,7 +1,8 @@
 import MoodHome from './MoodHome';
+import AdminPanel from './AdminPanel';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowUpRight, Menu, Bell, Bookmark, Bot, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound } from 'lucide-react';
+import { ArrowUpRight, Menu, Bell, Bookmark, Bot, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound, Shield } from 'lucide-react';
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
 import TalentStudioExplorer from './TalentStudioExplorer';
@@ -27,7 +28,7 @@ const demoPosts: FeedPost[] = [
 ];
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
-type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile';
+type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile' | 'Admin';
 
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
@@ -44,6 +45,7 @@ export default function App() {
   const [selected, setSelected] = useState<MediaItem | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [watchlist, setWatchlist] = useState<MediaItem[]>([]);
   const [notice, setNotice] = useState('');
   const [profileName, setProfileName] = useState('');
@@ -170,7 +172,7 @@ export default function App() {
   const nav = [
     { label: 'Home' as Page, icon: Home }, { label: 'People & Studios' as Page, icon: UserRound }, { label: 'MOVEAN AI' as Page, icon: Bot }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles },
     { label: 'Communities' as Page, icon: Users }, { label: 'Watchlist' as Page, icon: Bookmark },
-    { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound },
+    { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound }, ...(isAdmin ? [{ label: 'Admin' as Page, icon: Shield }] : []),
   ];
   const requireUser = (page: Page) => {
     if (page === 'Home' || page === 'People & Studios') { setActive(page); setQuery(''); setMobileMenuOpen(false); return; }
@@ -256,7 +258,7 @@ export default function App() {
       </section> : null}
       {user && !query && active === 'Profile' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">YOUR CINEMA IDENTITY</span><h1>{pageTitle}</h1></div></div><div className="profile-panel"><div className="profile-avatar-large">{profileName.slice(0,1).toUpperCase() || 'C'}</div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} /></label><label>Email<input value={user.email || ''} readOnly/></label><button className="join-button" disabled={profileBusy} onClick={saveProfile}>{profileBusy?'Saving…':'Save profile'}</button><button className="signout-button" onClick={async()=>{await supabase?.auth.signOut();setActive('Home');setQuery('');}}><LogOut size={15}/> Sign out</button></div></section> : null}
       {user && !query && active === 'Communities' ? <CommunityPage user={user} onNotice={setNotice}/> : null}
-      {user && !query && active === 'Messages' ? <MessagesPage user={user} onNotice={setNotice}/> : null}
+      {user && !query && active === 'Messages' ? <MessagesPage user={user} onNotice={setNotice}/> : null}\n      {user && isAdmin && !query && active === 'Admin' ? <AdminPanel user={user}/> : null}
 
       <footer className="footer"><span>© 2026 MOVEAN</span><span>MADE FOR THE LOVE OF STORIES</span><span>About · Guidelines · Privacy</span></footer>
     </main>
