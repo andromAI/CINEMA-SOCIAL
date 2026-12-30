@@ -53,6 +53,14 @@ export default function App() {
   const [catalogActor, setCatalogActor] = useState('');
   const [catalogSort, setCatalogSort] = useState('popularity.desc');
   const [genres, setGenres] = useState<Genre[]>([]);
+  const [watchlistQuery, setWatchlistQuery] = useState('');
+  const [watchlistType, setWatchlistType] = useState<'all' | 'movie' | 'tv'>('all');
+  const [watchlistSort, setWatchlistSort] = useState<'recent' | 'rating' | 'title' | 'year'>('recent');
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('movean-recent-searches') || '[]').slice(0, 6); } catch { return []; }
+  });
+
 
   useEffect(() => {
     if (!supabase) return;
@@ -99,8 +107,10 @@ export default function App() {
     if (!query.trim()) { setResults([]); setSearching(false); return; }
     if (!user) { setResults([]); setSearching(false); return; }
     setSearching(true);
+    const normalized = query.trim();
     const timer = window.setTimeout(() => {
-      searchMedia(query).then(setResults).catch(() => setResults([])).finally(() => setSearching(false));
+      setRecentSearches(old => [normalized, ...old.filter(x => x.toLowerCase() !== normalized.toLowerCase())].slice(0, 6));
+      searchMedia(normalized).then(setResults).catch(() => setResults([])).finally(() => setSearching(false));
     }, 350);
     return () => window.clearTimeout(timer);
   }, [query, user]);
@@ -122,6 +132,31 @@ export default function App() {
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [user, active, query, catalogType, catalogGenre, catalogCompany, catalogActor, catalogSort, catalogPage]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        document.querySelector<HTMLInputElement>('.search-wrap input')?.focus();
+      }
+      if (event.key === 'Escape') {
+        if (mobileMenuOpen) setMobileMenuOpen(false);
+        if (query) setQuery('');
+      }
+      if (!typing && event.key.toLowerCase() === 'g') requireUser('Discover');
+      if (!typing && event.key.toLowerCase() === 'w') requireUser('Watchlist');
+    };
+    const onScroll = () => setShowBackToTop(window.scrollY > 500);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('scroll', onScroll); };
+  }, [mobileMenuOpen, query, user]);
+
+  useEffect(() => {
+    try { localStorage.setItem('movean-recent-searches', JSON.stringify(recentSearches.slice(0, 6))); } catch { /* storage can be disabled */ }
+  }, [recentSearches]);
 
   const nav = [
     { label: 'Home' as Page, icon: Home }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles },
@@ -207,7 +242,10 @@ export default function App() {
         <div className="catalog-pagination"><button disabled={catalogPage<=1||catalogLoading} onClick={()=>setCatalogPage(p=>Math.max(1,p-1))}>Previous</button><span>{catalogPage} / {catalogPages}</span><button disabled={catalogPage>=catalogPages||catalogLoading} onClick={()=>setCatalogPage(p=>Math.min(catalogPages,p+1))}>Next page <ArrowUpRight size={13}/></button></div>
       </section> : null}
       {user && !query && active === 'Cinema Lab' ? <CinemaLab trending={trending} watchlist={watchlist} onOpenMedia={openMedia} onSave={item=>void toggleWatchlist(item)}/> : null}
-      {user && !query && active === 'Watchlist' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">SAVED TO YOUR ACCOUNT</span><h1>{pageTitle}</h1></div></div>{watchlist.length ? <div className="poster-grid">{watchlist.map(item=><MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={()=>openMedia(item)}/>)}</div> : <div className="empty-panel"><Bookmark size={28}/><h2>Your watchlist is waiting.</h2><p>Save films and series to find them here on any device.</p><button className="join-button" onClick={()=>requireUser('Discover')}>Explore titles <ArrowUpRight size={14}/></button></div>}</section> : null}
+      {user && !query && active === 'Watchlist' ? <section className="page-section watchlist-page"><div className="section-heading"><div><span className="eyebrow">SAVED TO YOUR ACCOUNT</span><h1>{pageTitle}</h1><p>{watchlist.length} saved {watchlist.length === 1 ? 'title' : 'titles'} · synced to your account</p></div><button className="watchlist-export" onClick={() => { const rows = [['Title','Type','Year','Rating'], ...watchlist.map(item => [titleOf(item), item.media_type || 'movie', (item.release_date || item.first_air_date || '').slice(0,4), item.vote_average || 0])]; const csv = rows.map(row => row.map(value => '"'+String(value).replace(/"/g,'""')+'"').join(',')).join('\\n'); const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); const link = document.createElement('a'); link.href=url; link.download='movean-watchlist.csv'; link.click(); URL.revokeObjectURL(url); }} disabled={!watchlist.length}>Export CSV ↗</button></div>
+        {watchlist.length ? <><div className="watchlist-toolbar"><label><Search size={15}/><input value={watchlistQuery} onChange={e=>setWatchlistQuery(e.target.value)} placeholder="Find in your watchlist…"/></label><div className="watchlist-types"><button className={watchlistType==='all'?'active':''} onClick={()=>setWatchlistType('all')}>All <b>{watchlist.length}</b></button><button className={watchlistType==='movie'?'active':''} onClick={()=>setWatchlistType('movie')}>Films</button><button className={watchlistType==='tv'?'active':''} onClick={()=>setWatchlistType('tv')}>Series</button></div><select value={watchlistSort} onChange={e=>setWatchlistSort(e.target.value as typeof watchlistSort)} aria-label="Sort watchlist"><option value="recent">Recently saved</option><option value="rating">Highest rated</option><option value="title">Title A–Z</option><option value="year">Release year</option></select></div>
+        {(() => { const filtered = watchlist.filter(item => (watchlistType==='all'||item.media_type===watchlistType) && titleOf(item).toLowerCase().includes(watchlistQuery.toLowerCase())).sort((a,b)=>watchlistSort==='rating'?(b.vote_average||0)-(a.vote_average||0):watchlistSort==='title'?titleOf(a).localeCompare(titleOf(b)):watchlistSort==='year'?(b.release_date||b.first_air_date||'').localeCompare(a.release_date||a.first_air_date||''):0); return filtered.length ? <><div className="watchlist-summary">Showing {filtered.length} of {watchlist.length} saved titles</div><div className="poster-grid">{filtered.map(item=><MediaCard key={item.media_type+'-'+item.id} item={item} onClick={()=>openMedia(item)}/>)}</div></> : <div className="empty-panel"><Search size={25}/><h2>No matching titles</h2><p>Try another title or clear your filters.</p><button className="clear-filters" onClick={()=>{setWatchlistQuery('');setWatchlistType('all');}}>Clear watchlist filters</button></div>; })()}</> : <div className="empty-panel"><Bookmark size={28}/><h2>Your watchlist is waiting.</h2><p>Save films and series to find them here on any device.</p><button className="join-button" onClick={()=>requireUser('Discover')}>Explore titles <ArrowUpRight size={14}/></button></div>}
+      </section> : null}
       {user && !query && active === 'Profile' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">YOUR CINEMA IDENTITY</span><h1>{pageTitle}</h1></div></div><div className="profile-panel"><div className="profile-avatar-large">{profileName.slice(0,1).toUpperCase() || 'C'}</div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} /></label><label>Email<input value={user.email || ''} readOnly/></label><button className="join-button" disabled={profileBusy} onClick={saveProfile}>{profileBusy?'Saving…':'Save profile'}</button><button className="signout-button" onClick={async()=>{await supabase?.auth.signOut();setActive('Home');setQuery('');}}><LogOut size={15}/> Sign out</button></div></section> : null}
       {user && !query && active === 'Communities' ? <CommunityPage user={user} onNotice={setNotice}/> : null}
       {user && !query && active === 'Messages' ? <MessagesPage user={user} onNotice={setNotice}/> : null}
@@ -216,10 +254,11 @@ export default function App() {
     </main>
     {selected && user && <MediaDetailPage item={selected} user={user} onBack={() => setSelected(null)} onNotice={setNotice} onToggleWatchlist={toggleWatchlist} saved={isSaved(selected)}/>}
     {authOpen && <AuthModal user={user} onClose={()=>setAuthOpen(false)}/>}
+    {showBackToTop && <button className="back-to-top" aria-label="Back to top" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>↑</button>}
     {notice && <div className="toast"><Sparkles size={16}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
   </div>;
 }
 
 function MediaCard({item,onClick}:{item:MediaItem;onClick:()=>void}) {
-  return <button className="result-card" onClick={onClick}><img src={imageUrl(item.poster_path)||fallbackPoster(item)} alt={titleOf(item)} onError={e=>{e.currentTarget.src=fallbackPoster(item);}}/><span><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'SERIES':'FILM'} · {(item.release_date||item.first_air_date||'').slice(0,4)}</small></span></button>;
+  return <button className="result-card" onClick={onClick}><img src={imageUrl(item.poster_path)||fallbackPoster(item)} alt={titleOf(item)} loading="lazy" onError={e=>{e.currentTarget.src=fallbackPoster(item);}}/><span><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'SERIES':'FILM'} · {(item.release_date||item.first_air_date||'').slice(0,4)}</small></span></button>;
 }
