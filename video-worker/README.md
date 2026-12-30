@@ -2,7 +2,15 @@
 
 A small discovery API for searchable, embeddable YouTube videos and Internet Archive movie records with license metadata. It does not download, proxy, re-host, or bypass access controls for video files.
 
-## Deploy
+## Live deployment
+
+- Worker: `movean-video`
+- Base URL: `https://movean-video.shabestaniarmia6.workers.dev`
+- Health: `https://movean-video.shabestaniarmia6.workers.dev/health`
+
+The Worker has been deployed to Cloudflare. YouTube search remains disabled until the `YOUTUBE_API_KEY` secret is configured. Internet Archive discovery does not require that key.
+
+## Deploy / update
 
 1. Install Wrangler in this folder or use `npx wrangler`.
 2. Set the production MOVEAN origin in `wrangler.toml` as `ALLOWED_ORIGIN` (do not leave `*` for production).
