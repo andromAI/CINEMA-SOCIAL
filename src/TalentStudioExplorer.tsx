@@ -76,7 +76,7 @@ export default function TalentStudioExplorer({ onOpenMedia, requestedProfile, on
       </div>
       {loading && <div className="talent-profile-loading">Loading profile and career history…</div>}
       {error && <div className="talent-profile-loading">{error}</div>}
-      {(person || company) && <ProfileView key={selected.kind+selected.id} person={person} company={company} credits={credits} onOpen={c=>{setSelected(null);onOpenMedia(c);}}/>}
+      {(person || company) && <ProfileView key={selected.kind+selected.id} person={person} company={company} credits={credits} onOpen={c=>{setSelected(null);onOpenMedia({...c,media_type:c.media_type||(c.first_air_date?'tv':'movie')});}}/>}
       {selected.kind === 'company' && companyPage < companyTotalPages && <button className="talent-profile-load-more" disabled={loading} onClick={() => void loadMoreCompanyTitles()}>{loading ? 'Loading…' : 'Load more productions'} <small>Page {companyPage} of {companyTotalPages}</small></button>}
     </section></div>}
   </section>;
