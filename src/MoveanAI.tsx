@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, ChevronDown, CircleHelp, Clapperboard, Copy, Eraser, Film, LoaderCircle, MessageCircle, Plus, Send, ShieldCheck, Sparkles, Star, UserRound } from 'lucide-react';
+import { Bot, ChevronDown, CircleHelp, Clapperboard, Copy, Eraser, Film, LoaderCircle, Plus, Send, ShieldCheck, Sparkles, Star, UserRound } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: number };
