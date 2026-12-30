@@ -170,3 +170,24 @@
 @keyframes film-modal-fade{from{opacity:0}to{opacity:1}}
 @keyframes film-modal-rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:600px){.film-modal-backdrop{padding:8px;align-items:end}.film-modal{max-height:92dvh;border-radius:15px 15px 8px 8px}.film-modal-hero{grid-template-columns:88px minmax(0,1fr);gap:13px;min-height:260px;padding:28px 15px 18px}.film-modal-hero>img{width:88px;max-height:140px}.film-modal-hero h2{font-size:20px}.film-modal-hero p:not(.film-modal-meta){font-size:9px;line-height:1.6}.film-modal-facts{padding:12px;gap:6px}.film-modal-facts>div{padding:8px}.film-modal-facts b{font-size:8px}.film-modal-companies{padding:14px}.film-modal-homepage{margin:10px 0 0}}
+
+
+/* Filmography discovery controls and reliable title cards */
+.filmography-tools{display:grid;gap:10px;margin:0 0 14px}
+.filmography-search{height:42px;display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid #343d4b;border-radius:8px;background:#0c121b;color:#c9a77f}
+.filmography-search:focus-within{border-color:#d2a574;box-shadow:0 0 0 3px #d2a57418}
+.filmography-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f3f1ee;font:inherit;font-size:11px}
+.filmography-search input::placeholder{color:#778292}
+.filmography-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.filmography-type-filter{display:flex;gap:5px;flex-wrap:wrap}
+.filmography-type-filter button,.filmography-controls select{min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border:1px solid #303a48;border-radius:7px;background:#141c27;color:#b8c0cb;font-size:9px}
+.filmography-type-filter button.active{border-color:#b88b5d;background:#2a2119;color:#f0c99b}
+.filmography-type-filter button span{opacity:.7}
+.filmography-controls select{outline:none}
+.filmography-result-count{color:#818c9b;font-size:9px}
+.filmography-item{min-height:112px;cursor:pointer;position:relative}
+.filmography-item:active{transform:scale(.985)}
+.film-modal-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px}
+.film-modal-share{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 11px;border:1px solid #ffffff24;border-radius:7px;background:#18212d;color:#dfc09a;text-decoration:none;font-size:9px}
+.film-modal-inline-note{margin:10px 0 0!important;color:#e2b77f!important;font-size:9px!important}
+@media(max-width:600px){.filmography-controls{align-items:stretch}.filmography-type-filter{width:100%}.filmography-type-filter button{flex:1}.filmography-controls select{width:100%}.filmography-search{height:40px}.film-modal-actions{align-items:stretch}.film-modal-actions>*{flex:1;justify-content:center}.filmography-item{min-height:100px}}
