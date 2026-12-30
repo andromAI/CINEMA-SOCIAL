@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { ArrowLeft, Bookmark, CalendarDays, Clapperboard, ImagePlus, MessageCircle, Send, Star, Upload, Video, X } from 'lucide-react';
+import { getDetails, imageUrl } from './api';
+import { supabase } from './supabase';
+import type { MediaItem } from './types';
+
+type CommentRow = {
+  id: string;
+  body: string;
+  media_url: string | null;
+  media_kind: 'image' | 'video' | null;
+  created_at: string;
+  profiles?: { display_name?: string; avatar_url?: string | null } | null;
+};
+
+const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
+const fallback = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1200';
+
+export default function MediaDetailPage({ item, user, onBack, onNotice, onToggleWatchlist, saved }: {
+  item: MediaItem; user: User; onBack: () => void; onNotice: (message: string) => void;
+  onToggleWatchlist: (item: MediaItem) => void; saved: boolean;
+}) {
+  const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number }>(item);
+  const [comments, setComments] = useState<CommentRow[]>([]);
+  const [body, setBody] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [rating, setRating] = useState(0);
+  const mediaType = item.media_type || 'movie';
+  const title = titleOf(details);
+
+  const loadComments = async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.from('movie_comments')
+      .select('id, body, media_url, media_kind, created_at, profiles(display_name, avatar_url)')
+      .eq('media_id', item.id).eq('media_type', mediaType).order('created_at', { ascending: false });
+    if (error) { onNotice('Could not load comments. Run the latest Supabase SQL.'); return; }
+    setComments((data || []) as unknown as CommentRow[]);
+  };
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getDetails(item.id, mediaType).then(data => { if (active) setDetails({ ...item, ...data }); }).catch(() => undefined)
+      .finally(() => { if (active) setLoading(false); });
+    void loadComments();
+    return () => { active = false; };
+  }, [item.id, mediaType]);
+
+  const publish = async () => {
+    if (!supabase || (!body.trim() && !file)) return;
+    if (file && file.size > 6 * 1024 * 1024) {
+      onNotice('Please choose a file under 6 MB for this upload.');
+      return;
+    }
+    if (file && !file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+      onNotice('Only image and video files are supported.');
+      return;
+    }
+    setBusy(true);
+    let mediaUrl: string | null = null;
+    let mediaKind: 'image' | 'video' | null = null;
+    if (file) {
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'bin';
+      const path = `${user.id}/${item.id}-${Date.now()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from('community-media').upload(path, file, { upsert: false, contentType: file.type });
+      if (uploadError) {
+        setBusy(false);
+        onNotice('Media upload failed. Check the latest SQL and Storage bucket.');
+        return;
+      }
+      mediaUrl = supabase.storage.from('community-media').getPublicUrl(path).data.publicUrl;
+      mediaKind = file.type.startsWith('video/') ? 'video' : 'image';
+    }
+    const { error } = await supabase.from('movie_comments').insert({
+      media_id: item.id, media_type: mediaType, user_id: user.id,
+      body: body.trim(), media_url: mediaUrl, media_kind: mediaKind, rating: rating || null,
+    });
+    setBusy(false);
+    if (error) { onNotice('Your review could not be published. Check the Supabase SQL.'); return; }
+    setBody(''); setFile(null); setRating(0);
+    const input = document.getElementById('review-media-input') as HTMLInputElement | null;
+    if (input) input.value = '';
+    await loadComments();
+    onNotice('Your review has been published.');
+  };
+
+  return <section className="media-detail-page">
+    <button className="detail-back-button" onClick={onBack}><ArrowLeft size={17}/> Back to cinema</button>
+    <div className="media-hero" style={{ backgroundImage: `linear-gradient(90deg,rgba(8,11,17,.97) 0%,rgba(8,11,17,.82) 48%,rgba(8,11,17,.2) 100%),linear-gradient(0deg,#0d1119,transparent 55%),url(${imageUrl(details.backdrop_path, 'w1280') || imageUrl(details.poster_path, 'w500') || fallback})` }}>
+      <div className="media-hero-copy">
+        <span className="eyebrow"><Clapperboard size={13}/> {mediaType === 'tv' ? 'SERIES PROFILE' : 'FILM PROFILE'}</span>
+        <h1>{title}</h1>
+        <div className="media-meta-line"><span><Star size={15} fill="currentColor"/> {(details.vote_average || 0).toFixed(1)} / 10</span><span><CalendarDays size={14}/> {(details.release_date || details.first_air_date || '').slice(0,4) || 'Release date TBA'}</span><span>{details.runtime ? `${details.runtime} min` : details.number_of_seasons ? `${details.number_of_seasons} seasons` : mediaType.toUpperCase()}</span></div>
+        <p>{details.overview || 'No synopsis is available yet.'}</p>
+        <div className="media-genres">{details.genres?.map(genre => <span key={genre.id}>{genre.name}</span>)}</div>
+        <button className="join-button" onClick={() => onToggleWatchlist(item)}><Bookmark size={15} fill={saved ? 'currentColor' : 'none'}/>{saved ? 'Remove from watchlist' : 'Add to watchlist'}</button>
+      </div>
+      <img className="media-hero-poster" src={imageUrl(details.poster_path) || fallback} alt={title}/>
+    </div>
+
+    <div className="detail-columns">
+      <section className="review-column">
+        <div className="section-heading"><div><span className="eyebrow">YOUR VOICE MATTERS</span><h2>Write a review</h2></div><MessageCircle size={20}/></div>
+        <div className="review-composer">
+          <div className="composer-user"><div className="avatar">{(user.user_metadata?.full_name || user.email || 'C').toString().slice(0,1).toUpperCase()}</div><span><b>Share your take</b><small>Keep it thoughtful and spoiler-aware.</small></span></div>
+          <textarea value={body} onChange={e => setBody(e.target.value)} placeholder={`What did you think about ${title}?`} rows={5}/>
+          <div className="rating-picker"><span>Your rating</span>{[1,2,3,4,5].map(value => <button key={value} aria-label={`Rate ${value} out of 5`} className={rating >= value ? 'rating-active' : ''} onClick={() => setRating(value)}><Star size={18} fill={rating >= value ? 'currentColor' : 'none'}/></button>)}</div>
+          <div className="composer-bottom">
+            <label className="attach-button" htmlFor="review-media-input"><ImagePlus size={16}/> Add photo or video</label>
+            <input id="review-media-input" type="file" accept="image/*,video/mp4,video/webm" onChange={e => setFile(e.target.files?.[0] || null)} hidden/>
+            {file && <span className="selected-file">{file.name}<button onClick={() => { setFile(null); const input=document.getElementById('review-media-input') as HTMLInputElement|null; if(input) input.value=''; }}><X size={13}/></button></span>}
+            <button className="publish-button" disabled={busy || (!body.trim() && !file)} onClick={() => void publish()}>{busy ? 'Publishing…' : 'Publish review'} <Send size={14}/></button>
+          </div>
+          <small className="upload-note"><Upload size={12}/> Images and short videos up to 6 MB per file.</small>
+        </div>
+        <div className="section-heading comments-heading"><div><span className="eyebrow">COMMUNITY DISCUSSION</span><h2>Reviews & comments <span className="comment-count">{comments.length}</span></h2></div></div>
+        {loading ? <div className="empty-state">Loading title details…</div> : comments.length ? <div className="review-list">{comments.map(comment => <article className="review-card" key={comment.id}>
+          <div className="post-top"><div className="avatar">{(comment.profiles?.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="post-user"><b>{comment.profiles?.display_name || 'Cinema member'}</b><span>{new Date(comment.created_at).toLocaleDateString()}</span></div>{comment.rating ? <span className="review-score"><Star size={12} fill="currentColor"/> {comment.rating}/5</span> : null}</div>
+          {comment.body && <p className="post-body">{comment.body}</p>}
+          {comment.media_url && comment.media_kind === 'image' && <img className="review-attachment" src={comment.media_url} alt="Community upload"/>}
+          {comment.media_url && comment.media_kind === 'video' && <video className="review-attachment" src={comment.media_url} controls playsInline preload="metadata"/>}
+        </article>)}</div> : <div className="empty-panel review-empty"><MessageCircle size={26}/><h2>Start the conversation.</h2><p>No reviews yet. Share the first thoughtful take on {title}.</p></div>}
+      </section>
+      <aside className="detail-side-note"><span className="eyebrow">A BETTER WAY TO WATCH</span><h3>Every story deserves a conversation.</h3><p>Share your perspective, recommend moments, and discover what other film lovers noticed.</p><div><Video size={17}/> Photos and video posts</div><div><Star size={17}/> Community ratings</div><div><MessageCircle size={17}/> Threaded discussion coming in a future update</div></aside>
+    </div>
+  </section>;
+}
