@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ImagePlus, MessageCircle, Send, Star, Upload, Video, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ExternalLink, ImagePlus, MessageCircle, Send, Star, Upload, Video, X } from 'lucide-react';
 import { getCompanyCredits, getDetails, getPersonCredits, imageUrl, type PersonCredit } from './api';
 import { supabase } from './supabase';
 import type { MediaItem } from './types';
@@ -36,6 +36,10 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [profileError, setProfileError] = useState('');
   const [profilePage, setProfilePage] = useState(1);
   const [profileTotalPages, setProfileTotalPages] = useState(1);
+  const [selectedFilm, setSelectedFilm] = useState<PersonCredit | null>(null);
+  const [selectedFilmDetails, setSelectedFilmDetails] = useState<MediaItem | null>(null);
+  const [filmModalLoading, setFilmModalLoading] = useState(false);
+  const [filmModalError, setFilmModalError] = useState('');
   const profilePanelRef = useRef<HTMLElement | null>(null);
   const mediaType = item.media_type || 'movie';
   const title = titleOf(details);
@@ -47,6 +51,23 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     } catch { setProfileError('Could not load the filmography. Please try again.'); }
     finally { setProfileLoading(false); }
   };
+  const openFilmographyTitle = async (credit: PersonCredit) => {
+    setSelectedFilm(credit); setSelectedFilmDetails(null); setFilmModalError(''); setFilmModalLoading(true);
+    try {
+      const type = credit.media_type || (credit.first_air_date ? 'tv' : 'movie');
+      const data = await getDetails(credit.id, type);
+      setSelectedFilmDetails({ ...credit, ...data, media_type: type });
+    } catch {
+      setFilmModalError('Could not load title details. Check the TMDB access token and try again.');
+    } finally { setFilmModalLoading(false); }
+  };
+  useEffect(() => {
+    if (!selectedFilm) return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelectedFilm(null); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedFilm]);
+
   const loadMoreCompanyCredits = async () => {
     if (!profile || profile.kind !== 'company' || profileLoading || profilePage >= profileTotalPages) return;
     const nextPage = profilePage + 1; setProfileLoading(true);
@@ -135,7 +156,8 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       <img className="media-hero-poster" src={imageUrl(details.poster_path) || fallback} alt={title}/>
     </div>
 
-    {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Known screen appearances and crew credits' : 'Movies and series associated with this production company'}</p></div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>{profileLoading ? <div className="filmography-status">Loading titles…</div> : profileError ? <div className="filmography-status">{profileError}</div> : profileCredits.length ? <div className="filmography-grid">{profileCredits.map((credit,index)=><article className="filmography-item" key={credit.media_type+'-'+credit.id+'-'+index}><img src={imageUrl(credit.poster_path,'w185') || fallback} alt=""/><span><b>{credit.title || credit.name || 'Untitled'}</b><small>{(credit.release_date || credit.first_air_date || '').slice(0,4) || 'Year unknown'} · {credit.media_type === 'tv' ? 'Series' : 'Film'}</small><small>{credit.character || credit.job || 'Production credit'}</small>{credit.vote_average ? <small>★ {credit.vote_average.toFixed(1)}</small> : null}</span></article>)}</div> : <div className="filmography-status">No titles found.</div>}{profile.kind === 'company' && profilePage < profileTotalPages ? <button className="filmography-load-more" disabled={profileLoading} onClick={() => void loadMoreCompanyCredits()}>{profileLoading ? 'Loading…' : 'Load more titles'} <span>Page {profilePage} of {profileTotalPages}</span></button> : null}</section>}
+    {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Known screen appearances and crew credits' : 'Movies and series associated with this production company'}</p></div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>{profileLoading ? <div className="filmography-status">Loading titles…</div> : profileError ? <div className="filmography-status">{profileError}</div> : profileCredits.length ? <div className="filmography-grid">{profileCredits.map((credit,index)=><button type="button" className="filmography-item" key={credit.media_type+'-'+credit.id+'-'+index} onClick={() => void openFilmographyTitle(credit)} aria-label={`Open details for ${credit.title || credit.name || 'title'}`}><img src={imageUrl(credit.poster_path,'w185') || fallback} alt=""/><span><b>{credit.title || credit.name || 'Untitled'}</b><small>{(credit.release_date || credit.first_air_date || '').slice(0,4) || 'Year unknown'} · {credit.media_type === 'tv' ? 'Series' : 'Film'}</small><small>{credit.character || credit.job || 'Production credit'}</small>{credit.vote_average ? <small>★ {credit.vote_average.toFixed(1)}</small> : null}<em>Open title details ↗</em></span></button>)}</div> : <div className="filmography-status">No titles found.</div>}{profile.kind === 'company' && profilePage < profileTotalPages ? <button className="filmography-load-more" disabled={profileLoading} onClick={() => void loadMoreCompanyCredits()}>{profileLoading ? 'Loading…' : 'Load more titles'} <span>Page {profilePage} of {profileTotalPages}</span></button> : null}</section>}
+    {selectedFilm && <div className="film-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedFilm(null); }}><section className="film-modal" role="dialog" aria-modal="true" aria-labelledby="film-modal-title"><button className="film-modal-close" onClick={() => setSelectedFilm(null)} aria-label="Close title details"><X size={19}/></button>{filmModalLoading ? <div className="film-modal-state"><span className="loading-ring"/> Loading title details…</div> : filmModalError ? <div className="film-modal-state">{filmModalError}</div> : selectedFilmDetails && <><div className="film-modal-hero" style={{backgroundImage: `linear-gradient(90deg,#0b1018 0%,rgba(11,16,24,.88) 55%,rgba(11,16,24,.35)),url(${imageUrl(selectedFilmDetails.backdrop_path,'w1280') || imageUrl(selectedFilmDetails.poster_path,'w500') || fallback})`}}><img src={imageUrl(selectedFilmDetails.poster_path,'w500') || fallback} alt=""/><div><span className="eyebrow">{selectedFilmDetails.media_type === 'tv' ? 'SERIES DETAILS' : 'FILM DETAILS'}</span><h2 id="film-modal-title">{titleOf(selectedFilmDetails)}</h2><p className="film-modal-meta">{(selectedFilmDetails.release_date || selectedFilmDetails.first_air_date || '').slice(0,4) || 'Release date TBA'} · ★ {(selectedFilmDetails.vote_average || 0).toFixed(1)} · {selectedFilmDetails.media_type === 'tv' ? 'TV Series' : 'Movie'}</p><p>{selectedFilmDetails.overview || 'No synopsis is available.'}</p><button className="join-button" onClick={() => onToggleWatchlist(selectedFilmDetails)}><Bookmark size={14}/> Add / remove watchlist</button>{selectedFilmDetails.homepage && <a className="film-modal-homepage" href={selectedFilmDetails.homepage} target="_blank" rel="noreferrer"><ExternalLink size={13}/> Official website</a>}</div></div><div className="film-modal-facts"><div><small>GENRES</small><b>{selectedFilmDetails.genres?.map((genre: {name:string}) => genre.name).join(' · ') || 'Not listed'}</b></div><div><small>STATUS</small><b>{selectedFilmDetails.status || 'Not listed'}</b></div><div><small>{selectedFilmDetails.media_type === 'tv' ? 'SEASONS' : 'RUNTIME'}</small><b>{selectedFilmDetails.number_of_seasons ? `${selectedFilmDetails.number_of_seasons} seasons` : selectedFilmDetails.runtime ? `${selectedFilmDetails.runtime} minutes` : 'Not listed'}</b></div></div><div className="film-modal-companies"><h3>Production companies</h3><div>{selectedFilmDetails.production_companies?.length ? selectedFilmDetails.production_companies.map(company => <span key={company.id}>{company.name}</span>) : <small>Production information unavailable.</small>}</div></div></>}</section></div>}
     <div className="detail-columns">
       <section className="review-column">
         <div className="section-heading"><div><span className="eyebrow">YOUR VOICE MATTERS</span><h2>Write a review</h2></div><MessageCircle size={20}/></div>
