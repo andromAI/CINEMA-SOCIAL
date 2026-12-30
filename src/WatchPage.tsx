@@ -10,7 +10,7 @@ const yearOf = (item: MediaItem) => (item.release_date || item.first_air_date ||
 const dateOf = (item: MediaItem) => item.release_date || item.first_air_date || '';
 
 export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
-  const [category, setCategory] = useState<'all' | 'movie' | 'tv'>('all');
+  const [category, setCategory] = useState<'all' | 'movie' | 'tv' | 'animation'>('all');
   const [tab, setTab] = useState<Tab>('trending');
   const [search, setSearch] = useState('');
   const [heroIndex, setHeroIndex] = useState(0);
@@ -18,12 +18,12 @@ export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
     const merged = [...trending, ...nowPlaying];
     return merged.filter((item, index) => merged.findIndex(other => other.id === item.id && other.media_type === item.media_type) === index);
   }, [trending, nowPlaying]);
-  const filtered = source.filter(item => (category === 'all' || item.media_type === category) && titleOf(item).toLowerCase().includes(search.toLowerCase()));
+  const filtered = source.filter(item => (category === 'all' || (category === 'animation' ? ((item as MediaItem & {genre_ids?: number[]}).genre_ids || []).includes(16) : item.media_type === category)) && titleOf(item).toLowerCase().includes(search.toLowerCase()));
   const sorted = useMemo(() => {
     const list = [...filtered];
     if (tab === 'ranking') return list.sort((a,b) => (b.vote_average || 0) - (a.vote_average || 0));
     if (tab === 'recent') return list.sort((a,b) => dateOf(b).localeCompare(dateOf(a)));
-    if (tab === 'popular') return list.sort((a,b) => (b.vote_average || 0) - (a.vote_average || 0));
+    if (tab === 'popular') return list;
     return list;
   }, [filtered, tab]);
   const hero = sorted[heroIndex] || sorted[0] || source[0];
@@ -44,7 +44,7 @@ export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
       <button title="Watchlist" aria-label="Watchlist" onClick={()=>setTab('popular')}><Bookmark size={19}/></button>
     </aside>
     <div className="watch-main">
-      <header className="watch-topline"><div className="watch-search"><Search size={16}/><input value={search} onChange={event => {setSearch(event.target.value);setHeroIndex(0);}} placeholder="Search movies and series…"/></div><div className="watch-wordmark">MOVEAN</div><nav className="watch-categories"><button className={category==='all'?'active':''} onClick={()=>setCategory('all')}>Now</button><button className={category==='movie'?'active':''} onClick={()=>setCategory('movie')}>Movies</button><button className={category==='tv'?'active':''} onClick={()=>setCategory('tv')}>Series</button><button onClick={()=>{setCategory('all');setSearch('animation');}}>Cartoons</button></nav><div className="watch-account">◉ <span>MOVEAN</span></div></header>
+      <header className="watch-topline"><div className="watch-search"><Search size={16}/><input value={search} onChange={event => {setSearch(event.target.value);setHeroIndex(0);}} placeholder="Search movies and series…"/></div><div className="watch-wordmark">MOVEAN</div><nav className="watch-categories"><button className={category==='all'?'active':''} onClick={()=>setCategory('all')}>Now</button><button className={category==='movie'?'active':''} onClick={()=>setCategory('movie')}>Movies</button><button className={category==='tv'?'active':''} onClick={()=>setCategory('tv')}>Series</button><button className={category==='animation'?'active':''} onClick={()=>{setCategory('animation');setSearch('');}}>Cartoons</button></nav><div className="watch-account">◉ <span>MOVEAN</span></div></header>
       {hero ? <section className="watch-hero" style={{backgroundImage:heroImage?'linear-gradient(90deg,rgba(5,7,12,.97) 0%,rgba(5,7,12,.76) 37%,rgba(5,7,12,.08) 100%),linear-gradient(0deg,#080a0f 0%,transparent 45%),url('+heroImage+')':undefined}}><div className="watch-hero-content"><span className="watch-kicker">NOW SHOWING · {hero.media_type==='tv'?'SERIES':'MOVIE'}</span><h1>{titleOf(hero)}</h1><div className="watch-hero-subtitle">{yearOf(hero)} <span>·</span><Star size={14} fill="currentColor"/> {(hero.vote_average||0).toFixed(1)}</div><p>{hero.overview||'Explore the story, discover its cast, and find viewing information for this title.'}</p><div className="watch-hero-actions"><button className="watch-primary" onClick={()=>onOpen(hero)}><Play size={16} fill="currentColor"/> Watch now</button><button className="watch-secondary" onClick={()=>onOpen(hero)}>Details</button></div><div className="watch-hero-dots">{sorted.slice(0,5).map((item,index)=><button key={item.media_type+'-'+item.id} aria-label={'Feature '+titleOf(item)} className={index===heroIndex?'active':''} onClick={()=>setHeroIndex(index)}/>)}</div></div></section>:<div className="watch-empty">No titles found. Try another search.</div>}
       {row(tab==='ranking'?'Top Rated Movies':tab==='recent'?'Recently Added Movies':'Popular Movies',tab==='ranking'?'THE HIGHEST RATED TITLES':tab==='recent'?'FRESHLY ADDED TO THE CATALOG':'YOUR NEXT MOVIE NIGHT',movies)}
       {row(tab==='ranking'?'Top Rated Series':'Popular Series','SERIES WORTH STAYING FOR',series)}
