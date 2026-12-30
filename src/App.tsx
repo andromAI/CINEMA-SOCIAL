@@ -107,16 +107,18 @@ export default function App() {
     if (!user || active !== 'Discover' || query) return;
     let cancelled = false;
     setCatalogLoading(true);
-    discoverCatalog({ type: catalogType, genre: catalogGenre, company: catalogCompany, actor: catalogActor, sort: catalogSort, page: catalogPage })
-      .then(data => {
-        if (cancelled) return;
-        setCatalog(data.results);
-        setCatalogPages(Math.min(data.total_pages || 1, 500));
-        setCatalogTotal(data.total_results || 0);
-      })
-      .catch(() => { if (!cancelled) setNotice('Could not load the TMDB catalog. Check the TMDB access token and try again.'); })
-      .finally(() => { if (!cancelled) setCatalogLoading(false); });
-    return () => { cancelled = true; };
+    const timer = window.setTimeout(() => {
+      discoverCatalog({ type: catalogType, genre: catalogGenre, company: catalogCompany, actor: catalogActor, sort: catalogSort, page: catalogPage })
+        .then(data => {
+          if (cancelled) return;
+          setCatalog(data.results);
+          setCatalogPages(Math.min(data.total_pages || 1, 500));
+          setCatalogTotal(data.total_results || 0);
+        })
+        .catch(() => { if (!cancelled) setNotice('Could not load the TMDB catalog. Check the TMDB access token and try again.'); })
+        .finally(() => { if (!cancelled) setCatalogLoading(false); });
+    }, 350);
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, [user, active, query, catalogType, catalogGenre, catalogCompany, catalogActor, catalogSort, catalogPage]);
 
   const nav = [
