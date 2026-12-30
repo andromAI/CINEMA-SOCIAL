@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, Copy, ExternalLink, Film, ImagePlus, MessageCircle, Search, Send, Share2, Star, Tv, Upload, Video, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ExternalLink, Film, ImagePlus, MessageCircle, Search, Send, Share2, Star, Tv, Upload, Video, X } from 'lucide-react';
 import { getCompanyCredits, getDetails, getPersonCredits, imageUrl, type PersonCredit } from './api';
 import { supabase } from './supabase';
 import type { MediaItem } from './types';
