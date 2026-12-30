@@ -35,7 +35,7 @@ export default function AuthModal({ onClose, user }: { onClose: () => void; user
     {user ? <><span className="auth-kicker">YOUR ACCOUNT</span><h2>You're signed in.</h2><p className="auth-subtitle">{user.email}</p><button className="auth-primary" onClick={async () => { await supabase?.auth.signOut(); onClose(); }}>Sign out</button></> : <>
       <span className="auth-kicker">WELCOME TO CINEMA SOCIAL</span><h2>{mode === 'signin' ? 'Your stories start here.' : 'Join the community.'}</h2>
       <p className="auth-subtitle">Sign in to discover films, save your watchlist and connect with the community.</p>
-      <div className="auth-providers"><button onClick={() => oauth('google')} disabled={busy}><span className="google-g">G</span> Continue with Google</button><button onClick={() => oauth('github')} disabled={busy}><Github size={17}/> Continue with GitHub</button></div>
+      <div className="auth-providers"><button onClick={() => oauth('google')} disabled={busy}><span className="provider-logo google-logo"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"/></span> Continue with Google</button><button onClick={() => oauth('github')} disabled={busy}><span className="provider-logo github-logo"><Github size={19}/></span> Continue with GitHub</button></div>
       <div className="auth-divider"><span>OR WITH EMAIL</span></div>
       <form onSubmit={submitEmail} className="auth-form">
         <label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></label>
