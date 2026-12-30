@@ -79,6 +79,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!user || !supabase) { setIsAdmin(false); return; }
+    let cancelled = false;
+    supabase.from('site_admins').select('user_id').eq('user_id', user.id).eq('is_active', true).maybeSingle().then(({ data }) => { if (!cancelled) setIsAdmin(Boolean(data)); });
+    return () => { cancelled = true; };
+  }, [user]);
+
+  useEffect(() => {
     Promise.all([getGenres('movie'), getGenres('tv')]).then(([movies, shows]) => {
       const unique = new Map<number, Genre>();
       [...movies, ...shows].forEach(genre => unique.set(genre.id, genre));
