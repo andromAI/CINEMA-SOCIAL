@@ -61,3 +61,50 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opac
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media(max-width:850px){.topbar{top:0}.welcome-row:after{right:-100px}.talent-studio-section:before{opacity:.5}}
 @media(max-width:600px){.topbar{gap:7px}.main-content{padding-bottom:12px}.welcome-row{border-radius:12px}.public-preview{padding:22px 18px}.preview-perks{gap:7px}.preview-perks span{font-size:9px}.talent-profile-modal{box-shadow:0 -10px 60px #000b}.footer{margin-top:16px}.lab-hero{border-radius:13px}}
+
+
+/* MOVEAN 100-point experience pack — navigation, discovery, watchlist and responsive polish */
+:root{color-scheme:dark;--mv-panel:#111720;--mv-panel-raised:#171e29;--mv-text:#f4f1eb;--mv-muted:#929baa}
+button{font:inherit}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mv-gold-bright);outline-offset:3px}
+::selection{background:#d6b47755;color:#fff}
+.main-content{min-width:0}.page-section{min-height:55vh}
+.section-heading{gap:18px}.section-heading p{color:var(--mv-muted);line-height:1.65}
+.poster-grid{align-items:stretch}.result-card{min-width:0;overflow:hidden;text-align:left}.result-card img{aspect-ratio:2/3;object-fit:cover;background:#202631}.result-card>span{display:grid;gap:5px;min-width:0}.result-card b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.result-card small{color:var(--mv-muted);letter-spacing:.4px}
+.catalog-filters{border:1px solid #ffffff10;border-radius:13px;background:linear-gradient(145deg,#151b25,#10151d)}
+.catalog-filters label{gap:8px}.catalog-filters input,.catalog-filters select,.watchlist-toolbar input,.watchlist-toolbar select{min-height:42px;border:1px solid #ffffff17;border-radius:8px;background:#0d121a;color:var(--mv-text);padding:0 12px}
+.catalog-status{color:var(--mv-muted);font-size:12px}.catalog-pagination{position:sticky;bottom:12px;z-index:4;width:max-content;max-width:100%;margin:22px auto;padding:8px;border:1px solid #ffffff16;border-radius:12px;background:#0d121aeF;backdrop-filter:blur(16px);box-shadow:0 12px 35px #0008}
+.catalog-pagination button,.clear-filters,.watchlist-export{border:1px solid #ffffff1b;border-radius:8px;background:#1a202a;color:var(--mv-text);padding:10px 13px;cursor:pointer}
+.catalog-pagination button:disabled{opacity:.35;cursor:not-allowed}
+.watchlist-page .section-heading{align-items:center}.watchlist-page .section-heading p{margin:7px 0 0}
+.watchlist-export{border-color:#d6b47755;color:var(--mv-gold-bright);white-space:nowrap}.watchlist-export:disabled{opacity:.4;cursor:not-allowed}
+.watchlist-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 12px;padding:12px;border:1px solid #ffffff12;border-radius:12px;background:#111720}
+.watchlist-toolbar>label{display:flex;align-items:center;gap:9px;flex:1 1 210px;color:var(--mv-muted)}.watchlist-toolbar input{width:100%}
+.watchlist-types{display:flex;gap:5px;padding:4px;border-radius:9px;background:#090d13}.watchlist-types button{border:0;border-radius:7px;background:transparent;color:var(--mv-muted);padding:8px 10px;cursor:pointer}.watchlist-types button.active{background:#2a241c;color:var(--mv-gold-bright)}.watchlist-types b{margin-left:4px;font-size:10px}
+.watchlist-toolbar select{min-width:145px}.watchlist-summary{margin:10px 2px 15px;color:var(--mv-muted);font-size:12px}
+.back-to-top{position:fixed;right:25px;bottom:24px;z-index:30;width:44px;height:44px;border:1px solid #d6b47766;border-radius:50%;background:#171d27;color:var(--mv-gold-bright);font-size:24px;box-shadow:0 8px 30px #0009;cursor:pointer;transition:transform .2s,background .2s}.back-to-top:hover{transform:translateY(-4px);background:#2a241c}
+.search-wrap input{min-width:0}.search-results{animation:mvEnter .25s ease both}.empty-panel{border:1px solid #ffffff10;border-radius:14px}
+.media-hero-poster{object-fit:cover}.detail-horizontal-scroll{scrollbar-width:thin;scrollbar-color:#8b704b #111720}
+.detail-person-card,.detail-company-card{flex:0 0 132px}.detail-person-card img,.detail-company-card img{object-fit:cover}
+.talent-profile-modal,.detail-modal,.film-modal{border:1px solid #ffffff12}
+.talent-profile-backdrop,.film-modal-backdrop{padding:clamp(10px,3vw,34px)}
+.talent-profile-modal{max-height:min(90vh,900px);overflow:auto;overscroll-behavior:contain}
+.talent-profile-titles{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.talent-profile-titles button img{aspect-ratio:2/3;object-fit:cover}
+.rating-hub-grid{gap:10px}.rating-source-card{min-width:0}
+.rating-source-card strong{font-variant-numeric:tabular-nums}
+.post-card{overflow:hidden}.post-body{line-height:1.8}.post-actions button{min-height:36px}
+.sidebar nav{scrollbar-width:thin}.sidebar .nav-item{min-height:43px}
+.profile-mini{min-width:0}.profile-mini>span:nth-child(2){min-width:0}.profile-mini small{overflow:hidden;text-overflow:ellipsis}
+.topbar{border-bottom:1px solid #ffffff09}.mobile-brand{white-space:nowrap}
+.icon-button,.mobile-menu-toggle{border-radius:9px}.icon-button:focus-visible{outline-offset:2px}
+.community-link small{font-variant-numeric:tabular-nums}
+.trend-info{min-width:0}.trend-info b{overflow:hidden;text-overflow:ellipsis}
+.now-item img{object-fit:cover}.now-item span{min-width:0}
+.footer{gap:12px;flex-wrap:wrap;color:#78818e;font-size:10px;letter-spacing:1px}
+.auth-backdrop{z-index:50}.toast{z-index:60;max-width:min(520px,calc(100vw - 24px))}
+button:disabled{cursor:not-allowed;filter:saturate(.5)}
+img{background:linear-gradient(110deg,#151b24,#202834,#151b24);background-size:200% 100%}
+@media(hover:hover){.studio-feature-card:hover,.talent-feature-card:hover{transform:translateY(-4px);border-color:#d6b47755}.detail-person-card:hover,.detail-company-card:hover{border-color:#d6b47766}}
+@media(max-width:900px){.watchlist-toolbar{align-items:stretch}.watchlist-toolbar select{flex:1 1 145px}.right-rail{min-width:0}}
+@media(max-width:600px){.watchlist-page .section-heading{align-items:flex-start;flex-direction:column}.watchlist-export{width:100%}.watchlist-toolbar{padding:9px}.watchlist-types{justify-content:space-between}.watchlist-types button{flex:1}.back-to-top{right:14px;bottom:14px;width:40px;height:40px}.catalog-pagination{bottom:8px}.catalog-pagination button{padding:9px}.catalog-pagination span{font-size:11px}.poster-grid{gap:10px}.section-heading h1{font-size:clamp(25px,7vw,38px)}}
+@media(min-width:1500px){.main-content{max-width:1800px;margin-inline:auto}.poster-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
