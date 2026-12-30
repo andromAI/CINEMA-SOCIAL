@@ -43,9 +43,9 @@ export function MessagesPage({ user, onNotice }: { user: User; onNotice: (messag
   const [busy, setBusy] = useState(false);
   const load = async () => {
     if (!supabase) return;
-    const { data, error } = await supabase.from('lounge_messages').select('id, body, created_at, user_id, author_name').order('created_at', { ascending: true }).limit(100);
+    const { data, error } = await supabase.from('lounge_messages').select('id, body, created_at, user_id, author_name').order('created_at', { ascending: false }).limit(100);
     if (error) { onNotice('Run the latest SQL to enable the Cinema Lounge.'); return; }
-    setMessages((data || []) as unknown as LoungeMessage[]);
+    setMessages(((data || []) as unknown as LoungeMessage[]).reverse());
   };
   useEffect(() => {
     void load();
@@ -65,7 +65,7 @@ export function MessagesPage({ user, onNotice }: { user: User; onNotice: (messag
   return <section className="page-section social-page"><div className="section-heading"><div><span className="eyebrow">LIVE COMMUNITY CHAT</span><h1>Messages</h1><p>Join the shared Cinema Lounge conversation.</p></div><MessageCircle size={23}/></div>
     <div className="lounge-panel"><div className="lounge-header"><div><span className="live-dot"/> <b>Cinema Lounge</b><small>Community chat · latest 100 messages</small></div><Film size={20}/></div>
       <div className="lounge-messages">{messages.map(message => <article className={message.user_id === user.id ? 'lounge-message mine' : 'lounge-message'} key={message.id}><div className="lounge-message-meta"><b>{message.user_id === user.id ? 'You' : message.author_name || 'Cinema member'}</b><time>{new Date(message.created_at).toLocaleString()}</time></div><p>{message.body}</p></article>)}{!messages.length && <div className="empty-state">No messages yet. Start the conversation.</div>}</div>
-      <div className="lounge-compose"><input value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="Write a message to the community…"/><button disabled={busy || !draft.trim()} onClick={() => void send()}>{busy ? 'Sending…' : 'Send'} <Send size={14}/></button></div>
+      <div className="lounge-compose"><input maxLength={1500} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="Write a message to the community…"/><button disabled={busy || !draft.trim()} onClick={() => void send()}>{busy ? 'Sending…' : 'Send'} <Send size={14}/></button></div>
       <small className="lounge-guideline"><ArrowUpRight size={12}/> Be respectful. Avoid sharing personal contact details in public chat.</small>
     </div>
   </section>;
