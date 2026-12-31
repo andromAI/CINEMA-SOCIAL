@@ -172,7 +172,7 @@ export type TrailerVideo = {
 };
 
 export async function getTrailers(id: number, type: MediaType): Promise<TrailerVideo[]> {
-  const workerUrl = (import.meta.env.VITE_TRAILER_WORKER_URL as string | undefined)?.trim();
+  const workerUrl = ((import.meta.env.VITE_TRAILER_WORKER_URL as string | undefined)?.trim() || 'https://ovean-trailer.shabestaniarmia6.workers.dev').replace(/\/$/, '');
   if (workerUrl) {
     const endpoint = new URL('/api/trailer', workerUrl);
     endpoint.searchParams.set('type', type);
@@ -183,7 +183,7 @@ export async function getTrailers(id: number, type: MediaType): Promise<TrailerV
     return data.found && data.video ? [data.video] : [];
   }
 
-  // Local fallback until VITE_TRAILER_WORKER_URL is configured.
+  // Direct TMDB fallback is retained only if the Worker request path is removed in a future version.
   const requests = await Promise.all([
     tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos?language=en-US`),
     tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos`),
