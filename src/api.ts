@@ -169,6 +169,7 @@ export type MoveanMediaSource = {
   size?: number | null;
   maxQuality?: string | null;
   playerUrl: string;
+  playbackUrl?: string | null;
 };
 
 export type MoveanMediaSearchResult = {
