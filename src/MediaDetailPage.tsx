@@ -1,4 +1,5 @@
 import ProfileView from './ProfileView';
+import UfoHlsPlayer from './UfoHlsPlayer';
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ExternalLink, ImagePlus, MessageCircle, Send, Share2, Star, Upload, Video, X } from 'lucide-react';
@@ -278,9 +279,11 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       </div>
       {trailerSourceUrl
         ? <video key={trailerSourceUrl} controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={trailerSourceUrl}>Your browser does not support HTML video.</video>
-        : selectedMediaSource && <div style={{position:'relative',width:'100%',aspectRatio:'16 / 9',overflow:'hidden',borderRadius:18,background:'#08090d'}}>
-            <iframe title={selectedMediaSource.name || title + ' video'} src={selectedMediaSource.playerUrl} style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0}} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"/>
-          </div>}
+        : selectedMediaSource && (selectedMediaSource.playbackUrl
+          ? <UfoHlsPlayer src={selectedMediaSource.playbackUrl} poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} title={selectedMediaSource.name || title + ' video'} />
+          : <div style={{position:'relative',width:'100%',aspectRatio:'16 / 9',overflow:'hidden',borderRadius:18,background:'#08090d'}}>
+              <iframe title={selectedMediaSource.name || title + ' video'} src={selectedMediaSource.playerUrl} style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0}} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"/>
+            </div>)}
       {mediaSources.length > 1 && <div aria-label="Available MOVEAN videos" style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:18}}>
         {mediaSources.map((source,index)=><button type="button" key={source.id} onClick={()=>{setSelectedMediaSource(source);setTrailerSourceUrl('');}} aria-pressed={selectedMediaSource?.id===source.id} style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:5,padding:'11px 14px',borderRadius:12,border:selectedMediaSource?.id===source.id?'1px solid #d6b477':'1px solid rgba(255,255,255,.13)',background:selectedMediaSource?.id===source.id?'rgba(214,180,119,.13)':'rgba(255,255,255,.04)',color:'inherit',cursor:'pointer',textAlign:'left',maxWidth:260}}>
           <span style={{fontSize:10,letterSpacing:1,fontWeight:800,color:'#d6b477'}}>UFOLOAD · VIDEO {index+1}</span>
