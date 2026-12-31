@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Activity, Film, LayoutDashboard, MessageSquare, Settings, Shield, Users, Plus, Trash2, Save, RefreshCw, ExternalLink, Pencil, Star, Flag, Tags } from 'lucide-react';
 import { supabase } from './supabase';
-import { getDetails, imageUrl, searchMedia, importMoveanMedia, searchMoveanLibrary, type MoveanMediaSource } from './api';
+import { getDetails, imageUrl, searchMedia } from './api';
 import type { MediaItem } from './types';
 import VideoUploader from './VideoUploader';
 
@@ -20,10 +20,9 @@ export default function AdminPanel({user}:{user:User}) {
  const [tab,setTab]=useState<Tab>('overview'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [links,setLinks]=useState<LinkRow[]>([]),[profiles,setProfiles]=useState<ProfileRow[]>([]),[comments,setComments]=useState<CommentRow[]>([]),[logs,setLogs]=useState<any[]>([]),[admins,setAdmins]=useState<any[]>([]),[reports,setReports]=useState<ReportRow[]>([]),[categories,setCategories]=useState<CategoryRow[]>([]);
  const [title,setTitle]=useState(''),[mediaId,setMediaId]=useState(''),[mediaType,setMediaType]=useState<'movie'|'tv'>('movie'),[url,setUrl]=useState(''),[poster,setPoster]=useState(''),[featured,setFeatured]=useState(true);
- const [videoInputMode,setVideoInputMode]=useState<'upload'|'link'|'embed'>('link');
+ const [videoInputMode,setVideoInputMode]=useState<'link'|'embed'>('link');
  const [embedCode,setEmbedCode]=useState('');
- const [trailerUrl,setTrailerUrl]=useState('');
- const [rightsConfirmed,setRightsConfirmed]=useState(false),[importBusy,setImportBusy]=useState(false),[libraryBusy,setLibraryBusy]=useState(false),[librarySources,setLibrarySources]=useState<MoveanMediaSource[]>([]),[uploadedPlayerUrl,setUploadedPlayerUrl]=useState('');
+ const [rightsConfirmed,setRightsConfirmed]=useState(false),[uploadedPlayerUrl,setUploadedPlayerUrl]=useState('');
  const [editingId,setEditingId]=useState<string|null>(null);
  const [titleResults,setTitleResults]=useState<MediaItem[]>([]),[titleLookupBusy,setTitleLookupBusy]=useState(false),[selectedDetails,setSelectedDetails]=useState<Awaited<ReturnType<typeof getDetails>>|null>(null);
  const [announcement,setAnnouncement]=useState(''),[siteName,setSiteName]=useState('MOVEAN'),[userSearch,setUserSearch]=useState(''),[adminEmail,setAdminEmail]=useState(''),[titleSearch,setTitleSearch]=useState(''),[categoryName,setCategoryName]=useState(''),[bannerTitle,setBannerTitle]=useState(''),[bannerBody,setBannerBody]=useState(''),[bannerUrl,setBannerUrl]=useState('');
@@ -55,7 +54,7 @@ export default function AdminPanel({user}:{user:User}) {
  };
  const chooseTitle=async(item:MediaItem)=>{
   const type=item.media_type==='tv'?'tv':'movie';setTitleLookupBusy(true);setTitleResults([]);
-  try{const details=await getDetails(Number(item.id),type);setSelectedDetails(details);setTitle(details.title||details.name||item.title||item.name||'');setMediaId(String(details.id));setMediaType(type);setPoster(imageUrl(details.poster_path,'w500'));setTrailerUrl('');}
+  try{const details=await getDetails(Number(item.id),type);setSelectedDetails(details);setTitle(details.title||details.name||item.title||item.name||'');setMediaId(String(details.id));setMediaType(type);setPoster(imageUrl(details.poster_path,'w500'));}
   catch{notify('Could not load this title details from TMDB.');}
   finally{setTitleLookupBusy(false);}
  };
@@ -82,30 +81,6 @@ export default function AdminPanel({user}:{user:User}) {
   const sourceType=videoInputMode==='embed'?'embed':'video';
   const {error}=await supabase.from('admin_media_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:finalUrl,source_type:sourceType,poster_url:poster.trim()||null,is_featured:featured,created_by:user.id},{onConflict:'media_type,media_id'});
   if(error)return notify(error.message);await audit('upsert_media_link',title,{media_id:id,url:finalUrl,source_type:sourceType});setTitle('');setMediaId('');setUrl('');setEmbedCode('');setPoster('');setEditingId(null);await load();notify('Title video source saved.');
- };
- const searchLibrary=async()=>{
-  const id=Number(mediaId);if(!supabase||!Number.isInteger(id)||id<=0)return notify('Select a TMDB title first.');
-  setLibraryBusy(true);
-  try{const {data,error}=await supabase.auth.getSession();if(error||!data.session?.access_token)throw new Error('Please sign in again.');
-   const found=await searchMoveanLibrary(id,mediaType,data.session.access_token);setLibrarySources(found);notify(found.length?found.length+' ready UFOLOAD video(s) found.':'No ready UFOLOAD videos found for this title yet.');
-  }catch(error){notify(error instanceof Error?error.message:'Could not search the UFOLOAD library.');}
-  finally{setLibraryBusy(false);}
- };
- const saveTrailerSource=async()=>{
-  const id=Number(mediaId);let parsed:URL;
-  try{parsed=new URL(trailerUrl.trim());}catch{return notify('Enter a valid direct video file URL.');}
-  if(!supabase||!title.trim()||!Number.isInteger(id)||id<=0)return notify('Select a TMDB title first.');
-  if(parsed.protocol!=='https:'||!(/\.(mp4|m4v|webm|mkv|mov|ogv)(?:$|[?#])/i.test(parsed.pathname+parsed.search)))return notify('Use a direct HTTPS video file URL (MP4, WebM, MKV, MOV or OGV).');
-  if(!rightsConfirmed)return notify('Confirm that you have permission to host and stream this video.');
-  setImportBusy(true);
-  try{
-   const {data,error}=await supabase.auth.getSession();if(error||!data.session?.access_token)throw new Error('Please sign in again.');
-   const result=await importMoveanMedia({url:parsed.toString(),title:title.trim(),type:mediaType,id,rightsConfirmed:true},data.session.access_token);
-   await audit('import_video_to_ufoload',title,{media_id:id,media_type:mediaType,import_id:result.import?.id||null});
-   notify('UFOLOAD accepted the link. Wait for processing, then search the media library.');
-   setTrailerUrl('');
-  }catch(error){notify(error instanceof Error?error.message:'Could not import the video URL to UFOLOAD.');}
-  finally{setImportBusy(false);}
  };
  const editTitle=(row:LinkRow)=>{setEditingId(row.id);setTitle(row.title);setMediaId(String(row.media_id));setMediaType(row.media_type);setUrl(row.url);setEmbedCode('');setVideoInputMode(row.source_type==='embed'?'embed':'link');setPoster(row.poster_url||'');setSelectedDetails(null);setTitleResults([]);setFeatured(row.is_featured);setTab('titles');window.scrollTo({top:0,behavior:'smooth'});};
  const toggleFeatured=async(row:LinkRow)=>{if(!supabase)return;const {error}=await supabase.from('admin_media_links').update({is_featured:!row.is_featured}).eq('id',row.id);if(error)return notify(error.message);await audit('toggle_featured',row.title,{featured:!row.is_featured});await load();};
