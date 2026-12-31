@@ -60,6 +60,9 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
       stage = 'reading-compressed-video';
       const bytes = await ffmpeg.readFile(outputName);
       const compressed = new Blob([new Uint8Array(bytes as Uint8Array)], { type: 'video/mp4' });
+      if (compressed.size > 95 * 1024 * 1024) {
+        throw new Error('COMPRESSED_VIDEO_OVER_95_MB: choose 480p or a shorter video. Cloudflare limits a single upload request to 100 MB.');
+      }
       const baseName = file.name.replace(/[^a-z0-9._-]/gi, '-').replace(/\.[^.]+$/, '').slice(0, 70) || 'video';
       setStatus(`Uploading MP4 to UFOLOAD through MOVEAN Worker · ${(compressed.size / 1024 / 1024).toFixed(1)} MB…`);
       setProgress(68);
