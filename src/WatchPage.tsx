@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Bookmark, Clapperboard, Heart, Home, Play, Star, Trophy } from 'lucide-react';
+import { Bookmark, Clapperboard, Heart, Home, Play, Star, Trophy, X } from 'lucide-react';
 import type { MediaItem } from './types';
-import { imageUrl } from './api';
+import { getTrailers, imageUrl } from './api';
 
 type Tab = 'trending' | 'popular' | 'recent' | 'ranking';
 type Props = { trending: MediaItem[]; nowPlaying: MediaItem[]; onOpen: (item: MediaItem) => void };
@@ -13,6 +13,8 @@ export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
   const [category, setCategory] = useState<'all' | 'movie' | 'tv' | 'animation'>('all');
   const [tab, setTab] = useState<Tab>('trending');
   const [heroIndex, setHeroIndex] = useState(0);
+  const [trailerUrl, setTrailerUrl] = useState('');
+  const [trailerBusy, setTrailerBusy] = useState(false);
   const source = useMemo(() => {
     const merged = [...trending, ...nowPlaying];
     return merged.filter((item, index) => merged.findIndex(other => other.id === item.id && other.media_type === item.media_type) === index);
@@ -29,6 +31,7 @@ export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
   const heroImage = hero?.backdrop_path ? imageUrl(hero.backdrop_path, 'original') : hero?.poster_path ? imageUrl(hero.poster_path, 'w780') : '';
   const movies = sorted.filter(item => item.media_type !== 'tv');
   const series = sorted.filter(item => item.media_type === 'tv');
+  const heroPicks = sorted.filter(item => item.media_type !== 'tv').slice(0, 6);
   const tabItems: {id:Tab;label:string;icon:typeof Home}[] = [
     {id:'trending',label:'Trending',icon:Home},
     {id:'popular',label:'Popular',icon:Heart},
@@ -45,12 +48,13 @@ export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
     <div className="watch-main">
       <header className="watch-topline"><div className="watch-wordmark">MOVEAN <span>/ WATCH</span></div><nav className="watch-categories"><button className={category==='all'?'active':''} onClick={()=>setCategory('all')}>Now</button><button className={category==='movie'?'active':''} onClick={()=>setCategory('movie')}>Movies</button><button className={category==='tv'?'active':''} onClick={()=>setCategory('tv')}>Series</button><button className={category==='animation'?'active':''} onClick={()=>setCategory('animation')}>Cartoons</button></nav><div className="watch-account">◉ <span>MOVEAN</span></div></header>
       
-      {hero ? <section className="watch-hero" style={{backgroundImage:heroImage?'linear-gradient(90deg,rgba(5,7,12,.97) 0%,rgba(5,7,12,.76) 37%,rgba(5,7,12,.08) 100%),linear-gradient(0deg,#080a0f 0%,transparent 45%),url('+heroImage+')':undefined}}><div className="watch-hero-content"><span className="watch-kicker">NOW SHOWING · {hero.media_type==='tv'?'SERIES':'MOVIE'}</span><h1>{titleOf(hero)}</h1><div className="watch-hero-subtitle">{yearOf(hero)} <span>·</span><Star size={14} fill="currentColor"/> {(hero.vote_average||0).toFixed(1)}</div><p>{hero.overview||'Explore the story, discover its cast, and find viewing information for this title.'}</p><div className="watch-hero-actions"><button className="watch-primary" onClick={()=>onOpen(hero)}><Play size={16} fill="currentColor"/> Watch now</button><button className="watch-secondary" onClick={()=>onOpen(hero)}>Details</button></div><div className="watch-hero-dots">{sorted.slice(0,5).map((item,index)=><button key={item.media_type+'-'+item.id} aria-label={'Feature '+titleOf(item)} className={index===heroIndex?'active':''} onClick={()=>setHeroIndex(index)}/>)}</div></div></section>:<div className="watch-empty">No titles found in this section yet.</div>}
+      {hero ? <section className="watch-hero" style={{backgroundImage:heroImage?'linear-gradient(90deg,rgba(5,7,12,.96) 0%,rgba(5,7,12,.72) 38%,rgba(5,7,12,.08) 100%),linear-gradient(0deg,#080a0f 0%,rgba(8,10,15,.12) 52%,transparent 75%),url('+heroImage+')':undefined}}><div className="watch-hero-content"><span className="watch-kicker">NOW SHOWING · {hero.media_type==='tv'?'SERIES':'MOVIE'}</span><h1>{titleOf(hero)}</h1><div className="watch-hero-subtitle">{yearOf(hero)} <span>·</span><Star size={14} fill="currentColor"/> {(hero.vote_average||0).toFixed(1)} <small>TMDB</small></div><p>{hero.overview||'Explore the story, discover its cast, and find viewing information for this title.'}</p><div className="watch-hero-actions"><button className="watch-primary" onClick={()=>onOpen(hero)}><Play size={16} fill="currentColor"/> Watch now</button><button className="watch-secondary" disabled={trailerBusy} onClick={async()=>{setTrailerBusy(true);try{const videos=await getTrailers(hero.id,hero.media_type==='tv'?'tv':'movie');const selected=videos.find(video=>video.official)||videos[0];if(selected)setTrailerUrl('https://www.youtube.com/embed/'+encodeURIComponent(selected.key)+'?autoplay=1&rel=0');else setTrailerUrl('none');}catch{setTrailerUrl('none');}finally{setTrailerBusy(false);}}}>{trailerBusy?'Loading…':'Trailer'}</button></div></div><div className="watch-hero-carousel"><div className="watch-carousel-label">Popular Movies</div><div className="watch-carousel-track">{heroPicks.map((item,index)=><button key={item.media_type+'-'+item.id} className={'watch-carousel-poster'+(item.id===hero.id?' selected':'')} onClick={()=>{const next=sorted.findIndex(x=>x.id===item.id&&x.media_type===item.media_type);setHeroIndex(Math.max(0,next));}}><img src={imageUrl(item.poster_path,'w342')} alt={titleOf(item)} loading="lazy"/><span>{titleOf(item)}</span></button>)}</div></div><div className="watch-hero-dots">{sorted.slice(0,5).map((item,index)=><button key={item.media_type+'-'+item.id} aria-label={'Feature '+titleOf(item)} className={index===heroIndex?'active':''} onClick={()=>setHeroIndex(index)}/>)}</div></section>:<div className="watch-empty">No titles found in this section yet.</div>}
       {row(tab==='ranking'?'Top Rated Movies':tab==='recent'?'Recently Added Movies':'Popular Movies',tab==='ranking'?'THE HIGHEST RATED TITLES':tab==='recent'?'FRESHLY ADDED TO THE CATALOG':'YOUR NEXT MOVIE NIGHT',movies)}
       {row(tab==='ranking'?'Top Rated Series':'Popular Series','SERIES WORTH STAYING FOR',series)}
       {row('More to explore','DISCOVER YOUR NEXT STORY',sorted)}
-      <div className="watch-bottom-nav" aria-label="Watch categories">{tabItems.map(item=>{const Icon=item.icon;return <button key={item.id} className={tab===item.id?'active':''} onClick={()=>{setTab(item.id);setHeroIndex(0);}}><Icon size={16}/><span>{item.label}</span></button>;})}</div>
+      <div className="watch-bottom-nav" aria-label="Watch categories">{tabItems.map(item=>{const Icon=item.icon;return <button key={item.id} className={tab===item.id?'active':''} onClick={()=>{setTab(item.id);setHeroIndex(0);}}><Icon size={16}/><span>{item.label}</span></button>;})}<button className="watch-premium-link" onClick={()=>setTab('ranking')}><Star size={15}/><span>Premium</span></button></div>
       
     </div>
+    {trailerUrl && <div className="watch-trailer-overlay" onMouseDown={event=>{if(event.target===event.currentTarget)setTrailerUrl('');}}>{trailerUrl==='none'?<div className="watch-trailer-error"><button onClick={()=>setTrailerUrl('')} aria-label="Close"><X size={20}/></button><h3>Trailer unavailable</h3><p>TMDB does not list a YouTube trailer for this title.</p></div>:<div className="watch-trailer-dialog"><button onClick={()=>setTrailerUrl('')} aria-label="Close trailer"><X size={20}/></button><iframe src={trailerUrl} title="TMDB trailer" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen/></div>}</div>}
   </div>;
 }
