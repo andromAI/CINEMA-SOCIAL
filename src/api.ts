@@ -169,6 +169,9 @@ export type TrailerVideo = {
   type: string;
   official: boolean;
   published_at?: string;
+  iso_639_1?: string;
+  iso_3166_1?: string;
+  size?: number;
 };
 
 export async function getTrailers(id: number, type: MediaType): Promise<TrailerVideo[]> {
@@ -179,8 +182,17 @@ export async function getTrailers(id: number, type: MediaType): Promise<TrailerV
     endpoint.searchParams.set('id', String(id));
     const response = await fetch(endpoint.toString());
     if (!response.ok) throw new Error(`TRAILER_WORKER_${response.status}`);
-    const data = await response.json() as { found?: boolean; video?: TrailerVideo | null };
-    return data.found && data.video ? [data.video] : [];
+    const data = await response.json() as { found?: boolean; videos?: TrailerVideo[]; video?: TrailerVideo | null };
+    const candidates = data.found ? (data.videos?.length ? data.videos : data.video ? [data.video] : []) : [];
+    const unique = new Map<string, TrailerVideo>();
+    candidates
+      .filter(video => video.site === 'YouTube' && ['Trailer', 'Teaser'].includes(video.type) && Boolean(video.key))
+      .forEach(video => unique.set(video.key, video));
+    return [...unique.values()].sort((a, b) =>
+      Number(b.official) - Number(a.official) ||
+      Number(a.type === 'Trailer') - Number(b.type === 'Trailer') ||
+      (b.published_at || '').localeCompare(a.published_at || '')
+    );
   }
 
   // Direct TMDB fallback is retained only if the Worker request path is removed in a future version.
