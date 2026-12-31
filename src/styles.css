@@ -412,6 +412,57 @@
 @media(min-width:1200px){.watch-poster-track{grid-auto-columns:minmax(145px,1fr)}}
 
 
+/* Watch reference recreation: top navigation, cinematic hero and overlapping poster shelf */
+.watch-topline{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px}
+.watch-categories{grid-column:1;grid-row:1;justify-self:start;gap:24px}
+.watch-wordmark{grid-column:2;grid-row:1}
+.watch-account{grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center;gap:9px;color:#d6b477;font-size:10px}
+.watch-hero{display:block;min-height:clamp(590px,57vw,710px);background-position:center 32%}
+.watch-hero-content{position:relative;z-index:2;width:min(550px,54%);padding:clamp(34px,5vw,70px);padding-bottom:0}
+.watch-hero h1{font-size:clamp(42px,6vw,78px)}
+.watch-hero-carousel{position:absolute;z-index:3;left:3.5%;right:4%;bottom:22px;padding:0}
+.watch-carousel-label{margin:0 0 10px;color:#f4f1eb;font:800 13px Manrope;text-shadow:0 2px 12px #000}
+.watch-carousel-track{display:flex;align-items:flex-end;gap:12px;overflow-x:auto;padding:4px 7px 8px;scrollbar-width:none}
+.watch-carousel-track::-webkit-scrollbar{display:none}
+.watch-carousel-poster{position:relative;flex:0 0 clamp(105px,12vw,150px);display:flex;flex-direction:column;gap:7px;padding:6px;border:1px solid #ffffff18;border-radius:10px;background:rgba(10,13,20,.82);color:#f3f0ea;text-align:left;transition:transform .2s,border-color .2s}
+.watch-carousel-poster img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px}
+.watch-carousel-poster span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 9px Manrope}
+.watch-carousel-poster.selected{flex-basis:clamp(125px,14vw,172px);border:2px solid #d6b477;transform:translateY(-8px)}
+.watch-hero-dots{position:absolute;z-index:4;right:25px;bottom:12px}
+.watch-bottom-nav{position:relative;bottom:auto;justify-content:flex-start;margin:38px 0 0 18px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.watch-bottom-nav button{padding:10px 15px;border-radius:8px;font-size:11px}
+.watch-bottom-nav button:hover,.watch-bottom-nav button.active{background:#d6b47718;color:#e6c58d}
+.watch-premium-link{color:#d6b477!important}
+.watch-trailer-overlay{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:20px;background:#020307e8;backdrop-filter:blur(12px)}
+.watch-trailer-dialog{position:relative;width:min(960px,96vw);aspect-ratio:16/9;border:1px solid #d6b47766;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 25px 90px #000}
+.watch-trailer-dialog iframe{width:100%;height:100%;border:0}
+.watch-trailer-dialog>button,.watch-trailer-error>button{position:absolute;z-index:2;right:10px;top:10px;width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:50%;background:#090b10dd;color:#fff}
+.watch-trailer-error{position:relative;width:min(420px,90vw);padding:35px;border:1px solid #d6b47755;border-radius:14px;background:#121721;color:#f5f5f2}
+.watch-trailer-error h3{margin:0 0 8px}.watch-trailer-error p{color:#9aa3b1;font-size:12px}
+.rating-source-card>a{margin-top:2px;color:#d6b477;font-size:8px;text-decoration:none}
+.rating-source-card>a:hover{text-decoration:underline}
+.rating-source-card.rating-imdb>small{color:#f5c518;font-weight:900}
+.rating-source-card.rating-tmdb>small{color:#65d6a0;font-weight:900}
+.rating-source-card.rating-rotten>small{color:#f28a67;font-weight:900}
+.rating-source-card.rating-metacritic{border-color:#3b9b63aa;background:linear-gradient(145deg,#15291e,#151e29)}
+.rating-source-card.rating-metacritic>small{color:#72d18e;font-weight:900}
+@media(max-width:760px){
+ .watch-topline{grid-template-columns:1fr auto;gap:5px 12px}
+ .watch-categories{grid-column:1/-1;grid-row:2;justify-self:start}
+ .watch-wordmark{grid-column:2;grid-row:1}
+ .watch-account{display:none}
+ .watch-hero{min-height:610px;background-position:60% center}
+ .watch-hero-content{width:100%;padding:24px 20px 0}
+ .watch-hero h1{font-size:38px}
+ .watch-hero-carousel{left:12px;right:12px;bottom:20px}
+ .watch-carousel-track{gap:8px}
+ .watch-carousel-poster{flex-basis:105px}
+ .watch-carousel-poster.selected{flex-basis:120px}
+ .watch-bottom-nav{width:100%;max-width:100%;margin:25px 0 0;padding:5px 0;gap:0;overflow-x:auto}
+ .watch-bottom-nav button{flex:0 0 auto;padding:9px 10px;font-size:9px}
+ .watch-hero-dots{display:none}
+}
+
 /* Watch page: immersive composition matching the supplied reference */
 .watch-mode .sidebar{display:none!important}
 .watch-mode .main-content{margin:0!important;padding:0!important;max-width:none!important;width:100%}
