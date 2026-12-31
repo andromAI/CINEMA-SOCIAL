@@ -481,6 +481,15 @@
 }
 
 
+/* Keep the global navigation drawer available while Watch is active */
+.watch-mode.watch-sidebar-open .sidebar{display:flex!important;z-index:80!important}
+.watch-mode.watch-sidebar-open .mobile-menu-backdrop{display:block!important;position:fixed;z-index:79;inset:0;background:#0009}
+.watch-mode.watch-sidebar-open .main-content>.topbar{position:relative;z-index:20}
+.watch-mode .main-content>.topbar .mobile-menu-toggle{display:flex}
+@media(min-width:601px){
+ .watch-mode.watch-sidebar-open .sidebar{width:290px;position:fixed;inset:0 auto 0 0;transform:translateX(0);overflow-y:auto}
+}
+
 /* Watch reference recreation: top navigation, cinematic hero and overlapping poster shelf */
 .watch-topline{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px}
 .watch-categories{grid-column:1;grid-row:1;justify-self:start;gap:24px}
