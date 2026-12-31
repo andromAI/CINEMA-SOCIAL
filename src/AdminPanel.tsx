@@ -82,7 +82,7 @@ export default function AdminPanel({user}:{user:User}) {
   const id=Number(mediaId);let parsed:URL;
   try{parsed=new URL(trailerUrl.trim());}catch{return notify('Enter a valid direct trailer URL.');}
   if(!supabase||!title.trim()||!Number.isInteger(id)||id<=0)return notify('Select a TMDB title first.');
-  if(parsed.protocol!=='https:'||!(/\\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname+parsed.search)))return notify('Use a direct HTTPS MP4, WebM or OGV trailer file URL.');
+  if(parsed.protocol!=='https:'||!(/\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname+parsed.search)))return notify('Use a direct HTTPS MP4, WebM or OGV trailer file URL.');
   const {error}=await supabase.from('admin_trailer_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:parsed.toString(),poster_url:poster.trim()||null,is_published:true,created_by:user.id},{onConflict:'media_type,media_id'});
   if(error)return notify(error.message);await audit('upsert_trailer_source',title,{media_id:id,media_type:mediaType});notify('Direct trailer source saved. It will play inside MOVEAN.');
  };
