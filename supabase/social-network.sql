@@ -105,7 +105,7 @@ create table if not exists public.social_lists (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check(length(trim(title)) between 1 and 70),
   description text not null default '',
-  items jsonb not null default '[]'::jsonb check(jsonb_typeof(items)='array' and jsonb_array_length(items)<=40),
+  items jsonb not null default '[]'::jsonb check(jsonb_typeof(items)='array'),
   created_at timestamptz not null default now()
 );
 create index if not exists social_lists_created_idx on public.social_lists(created_at desc);
