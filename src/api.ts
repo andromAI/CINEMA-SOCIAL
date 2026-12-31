@@ -139,11 +139,14 @@ export async function getExternalRatings(imdbId?: string) {
   if (!key || !imdbId) return [] as ExternalRating[];
   const response = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(key)}&tomatoes=true`);
   if (!response.ok) return [] as ExternalRating[];
-  const data = await response.json() as { Response?: string; Ratings?: { Source: string; Value: string }[]; Metascore?: string; imdbRating?: string };
+  const data = await response.json() as { Response?: string; Ratings?: { Source: string; Value: string }[]; Metascore?: string; imdbRating?: string; tomatoUserMeter?: string; tomatoUserRating?: string; tomatoMeter?: string; tomatoRating?: string };
   if (data.Response !== 'True') return [] as ExternalRating[];
   const ratings = [...(data.Ratings || [])];
-  if (data.imdbRating && data.imdbRating !== 'N/A' && !ratings.some(r => r.Source === 'Internet Movie Database')) ratings.push({ Source: 'IMDb', Value: data.imdbRating + '/10' });
-  if (data.Metascore && data.Metascore !== 'N/A' && !ratings.some(r => r.Source === 'Metacritic')) ratings.push({ Source: 'Metacritic', Value: data.Metascore + '/100' });
+  if (data.imdbRating && data.imdbRating !== 'N/A' && !ratings.some(r => /internet movie database|imdb/i.test(r.Source))) ratings.push({ Source: 'IMDb', Value: data.imdbRating + '/10' });
+  if (data.Metascore && data.Metascore !== 'N/A' && !ratings.some(r => /metacritic/i.test(r.Source))) ratings.push({ Source: 'Metacritic', Value: data.Metascore + '/100' });
+  if (data.tomatoUserMeter && data.tomatoUserMeter !== 'N/A') ratings.push({ Source: 'Rotten Tomatoes Popcornmeter', Value: data.tomatoUserMeter + '%' });
+  else if (data.tomatoUserRating && data.tomatoUserRating !== 'N/A') ratings.push({ Source: 'Rotten Tomatoes Popcornmeter', Value: data.tomatoUserRating + '/5' });
+  else if (data.tomatoMeter && data.tomatoMeter !== 'N/A' && !ratings.some(r => /rotten tomatoes/i.test(r.Source))) ratings.push({ Source: 'Rotten Tomatoes Tomatometer', Value: data.tomatoMeter + '%' });
   return ratings.map(r => ({ source: r.Source, value: r.Value })).filter(r => r.value && r.value !== 'N/A');
 }
 
