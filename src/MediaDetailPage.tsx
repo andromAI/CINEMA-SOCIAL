@@ -24,7 +24,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   item: MediaItem; user: User; onBack: () => void; onNotice: (message: string) => void;
   onToggleWatchlist: (item: MediaItem) => void; saved: boolean; onWatchInMovean: (item: MediaItem) => void;
 }) {
-  const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; external_ids?: { imdb_id?: string | null }; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(item);
+  const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; external_ids?: { imdb_id?: string | null }; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; production_countries?: { iso_3166_1: string; name: string }[]; vote_count?: number; original_language?: string; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(item);
   const [comments, setComments] = useState<CommentRow[]>([]);
   const [playbackUrl, setPlaybackUrl] = useState('');
   const [playbackSourceType, setPlaybackSourceType] = useState<'video' | 'embed'>('video');
@@ -136,7 +136,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     setTrailer(null);
     setTrailerLoading(true);
     getTrailers(item.id, mediaType)
-      .then(videos => { if (active) setTrailer(videos[0] || null); })
+      .then(videos => { if (active) setTrailer(videos.find(video => video.official) || videos[0] || null); })
       .catch(() => { if (active) setTrailer(null); })
       .finally(() => { if (active) setTrailerLoading(false); });
     return () => { active = false; };
@@ -222,14 +222,15 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       <div className="media-hero-copy">
         <span className="eyebrow"><Clapperboard size={13}/> {mediaType === 'tv' ? 'SERIES PROFILE' : 'FILM PROFILE'}</span>
         <h1>{title}</h1>
-        <div className="media-meta-line"><span><Star size={15} fill="currentColor"/> {(details.vote_average || 0).toFixed(1)} / 10</span><span><CalendarDays size={14}/> {(details.release_date || details.first_air_date || '').slice(0,4) || 'Release date TBA'}</span><span>{details.runtime ? `${details.runtime} min` : details.number_of_seasons ? `${details.number_of_seasons} seasons` : mediaType.toUpperCase()}</span></div>
+        <div className="media-meta-line"><span><Star size={15} fill="currentColor"/> {(details.vote_average || 0).toFixed(1)} / 10 TMDB</span><span><CalendarDays size={14}/> {details.release_date || details.first_air_date || 'Release date TBA'}</span><span>{details.runtime ? `${details.runtime} min` : details.number_of_seasons ? `${details.number_of_seasons} seasons` : mediaType.toUpperCase()}</span>{details.production_countries?.length ? <span>🌍 {details.production_countries.map(country=>country.name).join(', ')}</span> : null}</div>
         <p>{details.overview || 'No synopsis is available yet.'}</p>
         <div className="media-genres">{details.genres?.map(genre => <span key={genre.id}>{genre.name}</span>)}</div>
         <div className="rating-hub">
           <div className="rating-hub-heading"><b>Ratings across the web</b><small>Independent sources · not combined with our community score</small></div>
           <div className="rating-hub-grid">
-            <div className="rating-source-card"><small>TMDB</small><strong>{(details.vote_average || 0).toFixed(1)}<i>/10</i></strong><span>Community database</span></div>
+            <div className="rating-source-card"><small>TMDB</small><strong>{(details.vote_average || 0).toFixed(1)}<i>/10</i></strong><span>{(details.vote_count || 0).toLocaleString()} votes</span><a href={"https://www.themoviedb.org/" + mediaType + "/" + details.id} target="_blank" rel="noreferrer">TMDB profile ↗</a></div>
             {externalRatings.map(source => <div className="rating-source-card" key={source.source}><small>{source.source}</small><strong>{source.value}</strong><span>External rating</span></div>)}
+            {details.external_ids?.imdb_id && <div className="rating-source-card"><small>IMDb</small><strong>{externalRatings.find(source=>/internet movie database|imdb/i.test(source.source))?.value || '—'}</strong><span>IMDb user rating</span><a href={"https://www.imdb.com/title/" + details.external_ids.imdb_id + "/"} target="_blank" rel="noreferrer">IMDb profile ↗</a></div>}
             <div className="rating-source-card cinema-score"><small>MOVEAN</small><strong>{comments.filter(comment => typeof comment.rating === 'number').length ? (comments.filter(comment => typeof comment.rating === 'number').reduce((sum, comment) => sum + (comment.rating || 0), 0) / comments.filter(comment => typeof comment.rating === 'number').length * 2).toFixed(1) : '—'}<i>/10</i></strong><span>{comments.filter(comment => typeof comment.rating === 'number').length} member ratings · our score</span></div>
           </div>
           {!externalRatings.length && <small className="rating-source-note">IMDb, Rotten Tomatoes and Metacritic ratings appear when an OMDb key is configured and a matching record exists.</small>}
@@ -243,7 +244,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     </div>
     {trailerLoading && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">OFFICIAL TRAILER · TMDB</span><h2>Loading trailer…</h2></div></section>}
     {!trailerLoading && trailer && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">OFFICIAL TRAILER · TMDB</span><h2>{trailer.name || `${title} — Official Trailer`}</h2><p>Trailer information provided by TMDB · YouTube</p></div><div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', borderRadius: 18, background: '#000' }}><iframe title={`${title} official trailer`} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}?rel=0`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div></section>}
-    {!trailerLoading && !trailer && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">TRAILER</span><h2>No trailer available</h2><p>TMDB has no YouTube trailer listed for this title in English.</p></div></section>}
+    {!trailerLoading && !trailer && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">TRAILER</span><h2>No trailer available</h2><p>TMDB has no YouTube trailer listed for this title.</p></div></section>}
     {playbackUrl && <section className="movean-title-player"><div><span className="eyebrow">AVAILABLE ON MOVEAN</span><h2>Watch this title</h2><p>{playbackSourceType === 'embed' ? 'Embedded video player.' : 'Uploaded and published by the MOVEAN team.'}</p></div>{playbackSourceType === 'embed' ? <div style={{position:'relative',width:'100%',aspectRatio:'16 / 9',overflow:'hidden',borderRadius:18,background:'#000'}}><iframe title={`${title} video player`} src={playbackUrl} style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0}} sandbox="allow-scripts allow-presentation allow-forms" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <video controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={playbackUrl}>Your browser does not support HTML video.</video>}</section>}
     {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Biography, career history and screen credits' : 'Studio history, company information and productions'}</p>
 </div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>
