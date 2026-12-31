@@ -161,46 +161,72 @@ export async function getPicks(type: MediaType, query: string): Promise<MediaIte
 }
 
 
-export type TrailerVideo = {
+export type MoveanMediaSource = {
   id: string;
-  key: string;
   name: string;
-  site: string;
-  type: string;
-  official: boolean;
-  published_at?: string;
-  iso_639_1?: string;
-  iso_3166_1?: string;
-  size?: number;
+  status: string;
+  durationMs?: number | null;
+  size?: number | null;
+  maxQuality?: string | null;
+  playerUrl: string;
 };
 
-export async function getTrailers(id: number, type: MediaType): Promise<TrailerVideo[]> {
-  const workerUrl = ((import.meta.env.VITE_TRAILER_WORKER_URL as string | undefined)?.trim() || 'https://ovean-trailer.shabestaniarmia6.workers.dev').replace(/\/$/, '');
-  if (workerUrl) {
-    const endpoint = new URL('/api/trailer', workerUrl);
-    endpoint.searchParams.set('type', type);
-    endpoint.searchParams.set('id', String(id));
-    const response = await fetch(endpoint.toString());
-    if (!response.ok) throw new Error(`TRAILER_WORKER_${response.status}`);
-    const data = await response.json() as { found?: boolean; videos?: TrailerVideo[]; video?: TrailerVideo | null };
-    const candidates = data.found ? (data.videos?.length ? data.videos : data.video ? [data.video] : []) : [];
-    const unique = new Map<string, TrailerVideo>();
-    candidates
-      .filter(video => video.site === 'YouTube' && ['Trailer', 'Teaser'].includes(video.type) && Boolean(video.key))
-      .forEach(video => unique.set(video.key, video));
-    return [...unique.values()].sort((a, b) =>
-      Number(b.official) - Number(a.official) ||
-      Number(b.type === 'Trailer') - Number(a.type === 'Trailer') ||
-      (b.published_at || '').localeCompare(a.published_at || '')
-    );
-  }
+export type MoveanMediaSearchResult = {
+  found: boolean;
+  provider: 'UFOLOAD';
+  sources: MoveanMediaSource[];
+};
 
-  // Direct TMDB fallback is retained only if the Worker request path is removed in a future version.
-  const requests = await Promise.all([
-    tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos?language=en-US`),
-    tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos`),
-  ]);
-  const unique = new Map<string, TrailerVideo>();
-  requests.flatMap(result => result.results).filter(video => video.site === 'YouTube' && ['Trailer', 'Teaser'].includes(video.type) && Boolean(video.key)).forEach(video => unique.set(video.key, video));
-  return [...unique.values()].sort((x, y) => Number(y.official) - Number(x.official) || Number(/official/i.test(y.name)) - Number(/official/i.test(x.name)) || (y.published_at || '').localeCompare(x.published_at || ''));
+const MEDIA_WORKER_URL = ((import.meta.env.VITE_MEDIA_WORKER_URL as string | undefined)?.trim() || 'https://ovean-trailer.shabestaniarmia6.workers.dev').replace(/\/$/, '');
+
+async function mediaWorker<T>(path: string, token?: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(new URL(path, MEDIA_WORKER_URL).toString(), {
+    ...init,
+    headers: {
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init.headers || {}),
+    },
+  });
+  const data = await response.json().catch(() => ({})) as any;
+  if (!response.ok) throw new Error(data.error || `MEDIA_WORKER_${response.status}`);
+  return data as T;
+}
+
+export async function getMoveanMediaSources(id: number, type: MediaType): Promise<MoveanMediaSource[]> {
+  const params = new URLSearchParams({ id: String(id), type });
+  const data = await mediaWorker<MoveanMediaSearchResult>(`/api/media/public/search?${params.toString()}`);
+  return data.sources || [];
+}
+
+export async function searchMoveanLibrary(id: number, type: MediaType, token: string): Promise<MoveanMediaSource[]> {
+  const params = new URLSearchParams({ id: String(id), type });
+  const data = await mediaWorker<MoveanMediaSearchResult>(`/api/media/search?${params.toString()}`, token);
+  return data.sources || [];
+}
+
+export async function importMoveanMedia(payload: {
+  url: string; title: string; type: MediaType; id: number; rightsConfirmed: true;
+}, token: string) {
+  return mediaWorker<{ accepted: boolean; provider: string; name: string; import: any }>('/api/media/import', token, {
+    method: 'POST', body: JSON.stringify(payload),
+  });
+}
+
+export async function initMoveanUpload(payload: {
+  filename: string; size: number; mimeType: string; title: string; type: MediaType; id: number; rightsConfirmed: true;
+}, token: string) {
+  return mediaWorker<{ upload_id: string; url: string; authorization: string; chunk_size: number; max_bytes: number; filename: string }>('/api/media/upload/init', token, {
+    method: 'POST', body: JSON.stringify(payload),
+  });
+}
+
+export async function completeMoveanUpload(uploadId: string, token: string) {
+  return mediaWorker<{ completed: boolean; file: any; playerUrl: string | null }>('/api/media/upload/complete', token, {
+    method: 'POST', body: JSON.stringify({ uploadId }),
+  });
+}
+
+export async function getMoveanMediaFile(fileId: string, token: string) {
+  return mediaWorker<{ file: any; status: string; playerUrl: string | null; playbackUrl: string | null; posterUrl: string | null }>(`/api/media/file?id=${encodeURIComponent(fileId)}`, token);
 }
