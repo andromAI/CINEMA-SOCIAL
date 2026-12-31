@@ -881,3 +881,83 @@ body,.app-shell{background:#070707!important;color:#f4f4f4}
 .catalog-pagination button{background:#181818!important;border:1px solid #383838!important;color:#eee!important;border-radius:8px!important}
 @media(max-width:900px){.catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-filters .clear-filters{align-self:end}}
 @media(max-width:600px){.movean-feed-tabs{gap:22px;margin-top:3px}.movean-feed-tabs button{font-size:12px;padding-bottom:11px}.movean-stories{gap:13px;margin-right:-15px;padding-right:15px}.movean-story,.movean-story-add{flex-basis:50px}.movean-story-ring,.movean-story-add>span{width:45px;height:45px}.discover-page>.section-heading{align-items:start;gap:12px}.discover-page>.section-heading h1{font-size:27px}.catalog-filters{grid-template-columns:1fr 1fr;padding:12px;gap:9px}.catalog-filters label:nth-child(3),.catalog-filters label:nth-child(4){grid-column:span 2}.catalog-filters .clear-filters{grid-column:span 2}.poster-grid{gap:11px}.movean-following-empty{min-height:190px}}
+
+/* Instagram-inspired social Explore */
+.explore-social-page{max-width:1180px;margin:0 auto;padding-bottom:50px}
+.explore-social-top{display:flex;align-items:end;justify-content:space-between;gap:18px;padding:22px 0 24px;border-bottom:1px solid #252525}
+.explore-social-top h1{font-size:clamp(29px,4vw,42px);letter-spacing:-1.3px;margin:7px 0}
+.explore-social-top p{color:#999;margin:0;font-size:13px}
+.explore-create-button{display:flex;align-items:center;gap:8px;padding:11px 16px;border:1px solid #555;border-radius:9px;background:#ededed;color:#111;font-weight:650;font-size:12px;white-space:nowrap}
+.explore-social-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:27px;align-items:start;padding-top:20px}
+.explore-social-main{min-width:0;max-width:690px;width:100%;margin:0 auto}
+.explore-social-tabs{display:flex;align-items:center;gap:27px;overflow:auto;border-bottom:1px solid #292929;scrollbar-width:none}
+.explore-social-tabs::-webkit-scrollbar{display:none}
+.explore-social-tabs button{position:relative;flex:0 0 auto;padding:0 1px 13px;border:0;background:transparent;color:#929292;font-size:12px;font-weight:650}
+.explore-social-tabs button.selected{color:#f4f4f4}
+.explore-social-tabs button.selected:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:#eee;border-radius:2px}
+.explore-stories{display:flex;gap:18px;overflow:auto;padding:17px 2px 18px;scrollbar-width:none}
+.explore-stories::-webkit-scrollbar{display:none}
+.explore-story{flex:0 0 57px;display:grid;justify-items:center;gap:7px;padding:0;border:0;background:transparent;color:#ddd}
+.explore-story>small{font-size:9px;color:#aaa;max-width:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.explore-story-ring,.explore-story.add>span{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;padding:2px;background:linear-gradient(135deg,#eee,#666)}
+.explore-story-ring b{width:100%;height:100%;display:grid;place-items:center;border:2px solid #090909;border-radius:50%;background:#252525;color:#eee;font-size:12px}
+.explore-story-ring.ring-1{background:linear-gradient(135deg,#aaa,#333)}
+.explore-story-ring.ring-2{background:linear-gradient(135deg,#d5c19d,#5c5140)}
+.explore-story-ring.ring-3{background:linear-gradient(135deg,#bbb,#454545)}
+.explore-story.add>span{border:1px solid #4a4a4a;background:#171717;color:#eee}
+.explore-composer{display:flex;align-items:center;gap:11px;padding:12px 14px;margin:0 0 17px;border:1px solid #292929;border-radius:12px;background:#111}
+.explore-own-avatar,.explore-person-avatar{flex:0 0 37px;width:37px;height:37px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#555,#191919);border:1px solid #777;color:#fff;font-size:11px;font-weight:700}
+.explore-composer>button:nth-child(2){flex:1;text-align:left;border:0;background:transparent;color:#858585;font-size:12px;padding:9px 0}
+.explore-composer-media{border:0;background:transparent;color:#ccc;padding:5px}
+.explore-post-list{display:grid;gap:16px}
+.explore-post{overflow:hidden;border:1px solid #292929;border-radius:13px;background:#101010}
+.explore-post-head{display:flex;align-items:center;gap:10px;padding:14px 15px}
+.explore-post-author{min-width:0;display:grid;gap:3px;flex:1}
+.explore-post-author b{font-size:12px;color:#eee}
+.explore-post-author span{font-size:10px;color:#888}
+.explore-post-head>button{border:0;background:transparent;color:#aaa;padding:4px}
+.explore-post-copy{margin:0;padding:0 15px 13px;color:#d0d0d0;font-size:12px;line-height:1.65}
+.explore-post-film{position:relative;height:clamp(190px,32vw,310px);overflow:hidden;background:#171717}
+.explore-post-film:after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.9))}
+.explore-post-film img{width:100%;height:100%;object-fit:cover;display:block}
+.explore-post-film>div{position:absolute;z-index:1;left:15px;bottom:15px;display:grid;gap:5px}
+.explore-post-film>div span{font-size:8px;letter-spacing:1.5px;color:#c5b18c;font-weight:700}
+.explore-post-film>div b{font-size:17px;color:#fff}
+.explore-post-film>div small{font-size:10px;color:#ddd}
+.explore-post-actions{display:flex;align-items:center;gap:19px;padding:12px 15px}
+.explore-post-actions button{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#aaa;padding:2px;font-size:11px}
+.explore-post-actions button.liked{color:#eee}
+.explore-post-actions button.saved{color:#d7bd8e}
+.explore-post-actions button:last-child{margin-left:auto}
+.explore-comment-box{display:flex;gap:8px;padding:0 14px 13px}
+.explore-comment-box input{flex:1;min-width:0;background:#090909;border:1px solid #333;border-radius:8px;padding:9px;color:#eee;font-size:11px}
+.explore-comment-box button{border:1px solid #444;border-radius:8px;background:#222;color:#eee;padding:0 12px;font-size:11px}
+.explore-social-rail{display:grid;gap:14px;position:sticky;top:82px}
+.explore-profile-card,.explore-suggest-card,.explore-trending-card{overflow:hidden;border:1px solid #292929;border-radius:12px;background:#101010}
+.explore-profile-cover{height:65px;background:linear-gradient(120deg,#1d1d1d,#45413a 48%,#151515)}
+.explore-profile-body{display:grid;justify-items:center;padding:0 13px 15px}
+.explore-own-avatar.large{width:52px;height:52px;margin-top:-26px;border:3px solid #101010;font-size:15px}
+.explore-profile-body>b{margin-top:7px;color:#eee;font-size:13px}
+.explore-profile-body>span{margin-top:3px;color:#888;font-size:10px}
+.explore-profile-stats{display:flex;justify-content:space-around;width:100%;margin:15px 0;padding:12px 0;border-top:1px solid #272727;border-bottom:1px solid #272727;color:#999;font-size:9px}
+.explore-profile-stats span{display:grid;gap:3px;text-align:center}
+.explore-profile-stats b{color:#eee;font-size:13px}
+.explore-profile-body>button{display:flex;align-items:center;gap:7px;border:1px solid #444;border-radius:8px;background:#1a1a1a;color:#eee;padding:8px 13px;font-size:10px}
+.explore-suggest-card,.explore-trending-card{padding:14px}
+.explore-rail-title{display:flex;align-items:center;justify-content:space-between;color:#aaa}
+.explore-rail-title h3,.explore-trending-card h3{margin:4px 0 12px;color:#eee;font-size:14px}
+.explore-people-search{display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:8px 9px;border:1px solid #303030;border-radius:8px;color:#888}
+.explore-people-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eee;font-size:10px}
+.explore-suggest-person{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #222}
+.explore-suggest-person>div:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.explore-suggest-person b{color:#eee;font-size:10px}
+.explore-suggest-person span,.explore-suggest-person small{color:#888;font-size:9px}
+.explore-suggest-person button{border:1px solid #555;border-radius:7px;background:#eee;color:#111;padding:6px 8px;font-size:9px;font-weight:650}
+.explore-suggest-person button.following{background:#171717;color:#ddd;border-color:#444}
+.explore-no-people{color:#888;font-size:11px}
+.explore-trending-card{display:grid;gap:6px}
+.explore-trending-card>button{display:grid;gap:3px;text-align:left;border:0;border-top:1px solid #252525;background:transparent;padding:9px 0;color:#ddd}
+.explore-trending-card>button b{font-size:11px}
+.explore-trending-card>button small{font-size:9px;color:#888}
+@media(max-width:900px){.explore-social-layout{grid-template-columns:minmax(0,1fr) 270px;gap:16px}}
+@media(max-width:700px){.explore-social-page{padding-top:4px}.explore-social-top{align-items:center;padding:12px 0 17px}.explore-social-top h1{font-size:29px}.explore-social-top p{max-width:240px;font-size:11px;line-height:1.5}.explore-create-button{padding:9px 10px;font-size:10px}.explore-social-layout{display:block;padding-top:12px}.explore-social-main{max-width:none}.explore-social-rail{position:static;grid-template-columns:1fr;margin-top:18px}.explore-stories{gap:14px;margin-right:-14px;padding-right:14px}.explore-post-film{height:230px}.explore-social-tabs{gap:22px}.explore-post-actions{gap:16px}}
