@@ -40,21 +40,29 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
     if (!mediaId || !title.trim()) { setStatus('Select a TMDB title before uploading.'); return; }
     setBusy(true); setProgress(0); setStatus('Preparing video compressor…');
     let ffmpeg: FFmpeg | null = null;
+    let stage = 'initializing';
     const inputName = 'movean-input.' + ((file.name.split('.').pop() || 'mp4').replace(/[^a-z0-9]/gi, '') || 'mp4');
     const outputName = 'movean-output.mp4';
     try {
+      stage = 'checking-session';
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session?.access_token) throw new Error('Please sign in again before uploading.');
       const token = sessionData.session.access_token;
+      stage = 'loading-ffmpeg';
       ffmpeg = await getEncoder();
       setStatus('Compressing to MP4 · H.264…');
+      stage = 'reading-source-video';
       await ffmpeg.writeFile(inputName, await fetchFile(file));
       const maxWidth = quality === '720' ? '1280' : '854';
-      await ffmpeg.exec(['-i', inputName, '-vf', `scale='min(${maxWidth},iw)':-2`, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', quality === '720' ? '29' : '31', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', outputName]);
+      stage = 'encoding-mp4-h264';
+      const encodeExitCode = await ffmpeg.exec(['-i', inputName, '-vf', `scale='min(${maxWidth},iw)':-2`, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', quality === '720' ? '29' : '31', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', outputName]);
+      if (encodeExitCode !== 0) throw new Error(`FFMPEG_EXIT_CODE_${encodeExitCode}`);
+      stage = 'reading-compressed-video';
       const bytes = await ffmpeg.readFile(outputName);
       const compressed = new Blob([new Uint8Array(bytes as Uint8Array)], { type: 'video/mp4' });
       const baseName = file.name.replace(/[^a-z0-9._-]/gi, '-').replace(/\.[^.]+$/, '').slice(0, 70) || 'video';
       setStatus(`Preparing secure UFOLOAD upload · ${(compressed.size / 1024 / 1024).toFixed(1)} MB…`);
+      stage = 'requesting-ufoload-upload-grant';
       const init = await initMoveanUpload({
         filename: baseName + '.mp4', size: compressed.size, mimeType: 'video/mp4',
         title, type: mediaType, id: mediaId, rightsConfirmed: true,
@@ -64,6 +72,7 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
         throw new Error('UFOLOAD returned an incomplete upload grant. Check the Worker response.');
       }
       const chunkSize = Math.max(1, Math.min(Number(init.chunk_size) || 8 * 1024 * 1024, 256 * 1024 * 1024));
+      stage = 'uploading-video-chunks';
       let offset = 0;
       while (offset < compressed.size) {
         const chunk = compressed.slice(offset, Math.min(offset + chunkSize, compressed.size));
@@ -81,6 +90,7 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
       }
 
       setStatus('Finalizing upload and starting video processing…');
+      stage = 'finalizing-ufoload-upload';
       const completed = await completeMoveanUpload(init.upload_id, token);
       if (!completed.playerUrl) throw new Error('Upload completed, but UFOLOAD has not returned the player ID yet. Search the media library again after processing.');
       onUploaded(completed.playerUrl);
@@ -93,7 +103,8 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
         : typeof error === 'string'
           ? error
           : (() => { try { return JSON.stringify(error); } catch { return String(error); } })();
-      setStatus(`Upload failed: ${message || 'Unknown error'}`);
+      console.error('[MOVEAN UFOLOAD upload diagnostic]', { stage, error });
+      setStatus(`Upload diagnostic [${stage}]: ${message || 'Unknown error'}`);
     } finally {
       if (ffmpeg) {
         try { await ffmpeg.deleteFile(inputName); } catch { /* temporary file may not exist */ }
