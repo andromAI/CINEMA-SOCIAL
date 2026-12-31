@@ -17,6 +17,12 @@ type CommentRow = {
 };
 
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
+const isYoutubeHost = (hostname: string) => {
+  const host = hostname.toLowerCase();
+  return host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtu.be' ||
+    host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com') ||
+    host === 'googlevideo.com' || host.endsWith('.googlevideo.com');
+};
 const fallback = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1200';
 const normalizeCompanyCredits = (items: MediaItem[]): PersonCredit[] => items.map(credit => ({ ...credit, media_type: credit.media_type || (credit.first_air_date ? 'tv' : 'movie') } as PersonCredit));
 
@@ -149,7 +155,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       if (directUrl) {
         try {
           const parsed = new URL(directUrl);
-          if (parsed.protocol === 'https:' && /\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) {
+          if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) && /\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) {
             setTrailerSourceUrl(parsed.toString());
           }
         } catch { /* ignore invalid admin trailer URLs */ }
@@ -169,7 +175,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     if (supabase) {
       supabase.from('admin_media_links').select('url,source_type')
         .eq('media_id', item.id).eq('media_type', mediaType).eq('is_featured', true).maybeSingle()
-        .then(({ data }) => { if (active && data?.url) { const sourceType = data.source_type === 'embed' ? 'embed' : 'video'; if (sourceType === 'embed' || /\.mp4(?:$|[?#])/i.test(data.url)) { setPlaybackSourceType(sourceType); setPlaybackUrl(data.url); } } });
+        .then(({ data }) => { if (active && data?.url) { try { const parsed = new URL(data.url); const sourceType = data.source_type === 'embed' ? 'embed' : 'video'; if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) && (sourceType === 'embed' || /\.(mp4|m4v|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search))) { setPlaybackSourceType(sourceType); setPlaybackUrl(parsed.toString()); } } catch { /* ignore invalid or blocked video sources */ } } });
     }
     return () => { active = false; };
   }, [item.id, mediaType]);
