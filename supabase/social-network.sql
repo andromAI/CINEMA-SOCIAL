@@ -183,5 +183,8 @@ begin
   if exists(select 1 from pg_publication where pubname='supabase_realtime') then
     if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_posts') then alter publication supabase_realtime add table public.social_posts; end if;
     if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_stories') then alter publication supabase_realtime add table public.social_stories; end if;
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_post_likes') then alter publication supabase_realtime add table public.social_post_likes; end if;
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_post_comments') then alter publication supabase_realtime add table public.social_post_comments; end if;
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_follows') then alter publication supabase_realtime add table public.social_follows; end if;
   end if;
 end $$;
