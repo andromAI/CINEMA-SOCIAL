@@ -45,8 +45,9 @@ export default {
     if (request.method !== "GET") {
       return json({ error: "METHOD_NOT_ALLOWED" }, 405);
     }
+    // Keep trailer API handling in this Worker; serve the React/Vite app for all other paths.
     if (url.pathname !== "/api/trailer" && url.pathname !== "/trailer") {
-      return json({ error: "NOT_FOUND" }, 404);
+      return env.ASSETS.fetch(request);
     }
 
     const type = url.searchParams.get("type");
