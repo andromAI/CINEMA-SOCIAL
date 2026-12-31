@@ -211,7 +211,7 @@ export default function App() {
   };
   const pageTitle = active === 'People & Studios' ? 'People & Studios' : active === 'MOVEAN AI' ? 'MOVEAN AI' : active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Watch' ? 'Watch' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
 
-  return <div className={active === 'Watch' ? 'app-shell watch-mode' : 'app-shell'}>
+  return <div className={active === 'Watch' ? 'app-shell watch-mode' + (mobileMenuOpen ? ' watch-sidebar-open' : '') : 'app-shell'}>
     {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
     <aside id="primary-sidebar" className={"sidebar " + (mobileMenuOpen ? "sidebar-open" : "")}>
       <a className="brand" href="#top" onClick={() => requireUser('Home')}><span className="brand-mark"><Clapperboard size={19}/></span><span>MOVEAN</span></a>
