@@ -632,3 +632,17 @@
  .movean-player-icon{width:22px}
  .movean-player-center{width:44px;height:44px}
 }
+
+
+/* Player information is opened from a circular info control, never permanently over the picture. */
+.movean-player-info{pointer-events:auto;flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff65;border-radius:50%;background:#05080c99;color:#f7fafb;cursor:pointer;backdrop-filter:blur(8px)}
+.movean-player-info:hover{border-color:#8de6f5;color:#8de6f5}
+.movean-player-info-panel{position:absolute;z-index:8;top:64px;right:clamp(15px,3vw,34px);width:min(360px,calc(100% - 30px));display:flex;flex-direction:column;gap:9px;padding:18px 42px 18px 18px;border:1px solid #ffffff35;border-radius:13px;background:rgba(5,10,15,.94);box-shadow:0 16px 45px #0009;backdrop-filter:blur(16px);color:#f4f8f9}
+.movean-player-info-panel>button{position:absolute;right:10px;top:10px;width:27px;height:27px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff16;color:#fff}
+.movean-player-info-panel>strong{color:#8de6f5;font-size:15px}
+.movean-player-info-panel>span{color:#d6e1e5;font-size:11px}
+.movean-player-info-panel>p{margin:2px 0 0;color:#d5dde0;font-size:12px;line-height:1.65}
+.movean-player-trailer .movean-cinema-stage{padding:0}
+.movean-player-trailer{padding:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.movean-player-trailer .movean-player-shell{width:100%;border-radius:0;border:0;box-shadow:none}
+@media(max-width:600px){.movean-player-info{width:32px;height:32px}.movean-player-info-panel{top:52px;right:10px}}
