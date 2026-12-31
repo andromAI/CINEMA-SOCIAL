@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
 import { supabase } from './supabase';
-import { completeMoveanUpload, initMoveanUpload } from './api';
+import { uploadMoveanVideo } from './api';
 import type { MediaType } from './types';
 
 type Props = {
@@ -61,39 +61,20 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
       const bytes = await ffmpeg.readFile(outputName);
       const compressed = new Blob([new Uint8Array(bytes as Uint8Array)], { type: 'video/mp4' });
       const baseName = file.name.replace(/[^a-z0-9._-]/gi, '-').replace(/\.[^.]+$/, '').slice(0, 70) || 'video';
-      setStatus(`Preparing secure UFOLOAD upload · ${(compressed.size / 1024 / 1024).toFixed(1)} MB…`);
-      stage = 'requesting-ufoload-upload-grant';
-      const init = await initMoveanUpload({
-        filename: baseName + '.mp4', size: compressed.size, mimeType: 'video/mp4',
-        title, type: mediaType, id: mediaId, rightsConfirmed: true,
+      setStatus(`Uploading MP4 to UFOLOAD through MOVEAN Worker · ${(compressed.size / 1024 / 1024).toFixed(1)} MB…`);
+      setProgress(68);
+      stage = 'uploading-video-to-ufoload';
+      const uploaded = await uploadMoveanVideo(compressed, {
+        filename: baseName + '.mp4',
+        title,
+        type: mediaType,
+        id: mediaId,
+        rightsConfirmed: true,
       }, token);
-
-      if (!init.url || !init.authorization || !init.upload_id) {
-        throw new Error('UFOLOAD returned an incomplete upload grant. Check the Worker response.');
-      }
-      const chunkSize = Math.max(1, Math.min(Number(init.chunk_size) || 8 * 1024 * 1024, 256 * 1024 * 1024));
-      stage = 'uploading-video-chunks';
-      let offset = 0;
-      while (offset < compressed.size) {
-        const chunk = compressed.slice(offset, Math.min(offset + chunkSize, compressed.size));
-        const uploadUrl = new URL(init.url);
-        uploadUrl.searchParams.set('offset', String(offset));
-        const response = await fetch(uploadUrl.toString(), {
-          method: 'PUT',
-          headers: { Authorization: init.authorization, 'Content-Type': 'application/octet-stream' },
-          body: chunk,
-        });
-        if (!response.ok) throw new Error(`UFOLOAD_CHUNK_UPLOAD_${response.status}`);
-        offset += chunk.size;
-        setProgress(65 + Math.round((offset / compressed.size) * 30));
-        setStatus(`Uploading to UFOLOAD · ${Math.round((offset / compressed.size) * 100)}%…`);
-      }
-
-      setStatus('Finalizing upload and starting video processing…');
-      stage = 'finalizing-ufoload-upload';
-      const completed = await completeMoveanUpload(init.upload_id, token);
-      if (!completed.playerUrl) throw new Error('Upload completed, but UFOLOAD has not returned the player ID yet. Search the media library again after processing.');
-      onUploaded(completed.playerUrl);
+      if (!uploaded.playerUrl) throw new Error('UFOLOAD accepted the file but did not return a player ID. Check the UFOLOAD file response.');
+      setProgress(95);
+      setStatus('UFOLOAD accepted the video. Preparing player link…');
+      onUploaded(uploaded.playerUrl);
       const reduction = file.size ? Math.max(0, Math.round((1 - compressed.size / file.size) * 100)) : 0;
       setProgress(100);
       setStatus(`Uploaded to UFOLOAD · ${(file.size / 1024 / 1024).toFixed(1)} MB → ${(compressed.size / 1024 / 1024).toFixed(1)} MB (${reduction}% smaller). Processing may continue in the background.`);
