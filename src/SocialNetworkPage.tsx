@@ -98,7 +98,7 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
     setPeople((peopleRes.data||[]) as SocialProfile[]);
   },[user.id,onNotice]);
 
-  useEffect(()=>{void load(); if(!supabase)return; const channel=supabase.channel('movean-social-live').on('postgres_changes',{event:'*',schema:'public',table:'social_posts'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_stories'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_post_likes'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_post_comments'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_follows'},()=>void load()).subscribe(); return()=>{void supabase?.removeChannel(channel);};},[load]);
+  useEffect(()=>{void load(); if(!supabase)return; const channel=supabase.channel('movean-social-live').on('postgres_changes',{event:'*',schema:'public',table:'social_posts'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_stories'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_post_likes'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_post_comments'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_follows'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_lists'},()=>void load()).subscribe(); return()=>{void supabase?.removeChannel(channel);};},[load]);
 
   const upload = async(file:File,kind:'posts'|'stories') => {
     if(!supabase)throw new Error('Supabase is not configured.');
