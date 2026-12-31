@@ -14,6 +14,7 @@ import { CommunityPage, MessagesPage } from './SocialPages';
 import SocialNetworkPage from './SocialNetworkPage';
 import MovieUniversePage from './MovieUniversePage';
 import ViewedPage from './ViewedPage';
+import AccountSettings from './AccountSettings';
 import { supabase } from './supabase';
 import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, searchMedia, searchPeople, searchCompanies, type PersonProfile, type CompanyProfile } from './api';
 import type { Genre } from './api';
@@ -37,6 +38,7 @@ type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
   const [trending, setTrending] = useState<MediaItem[]>(demoTrending);
   const [nowPlaying, setNowPlaying] = useState<MediaItem[]>(demoTrending.slice(0, 4));
   const [query, setQuery] = useState('');
@@ -230,7 +232,7 @@ export default function App() {
       <nav>{nav.filter(item=>item.label.toLowerCase().includes(menuQuery.toLowerCase())).map(item => <button key={item.label} className={`nav-item ${active === item.label ? 'active' : ''}`} onClick={() => requireUser(item.label)}><item.icon size={18}/><span>{item.label === 'Discover' ? 'Directory' : item.label}</span>{item.label !== 'Home' && !user && <i className="nav-dot"/>}</button>)}</nav>{menuQuery && !nav.some(item=>item.label.toLowerCase().includes(menuQuery.toLowerCase())) && <p className="menu-no-results">No matching menu item.</p>}
       <div className="side-label community-label">YOUR COMMUNITIES <button onClick={() => requireUser('Communities')}><Plus size={15}/></button></div>
       {[['Sci-Fi Universe','2.4k','purple'],['Series Club','1.8k','orange'],['Film Makers','960','blue']].filter(([name])=>String(name).toLowerCase().includes(menuQuery.toLowerCase())).map(([name,count,color])=><button key={name} className="community-link" onClick={()=>requireUser('Communities')}><span className={`community-icon ${color}`}>✦</span><span>{name}</span><small>{count}</small></button>)}
-      <div className="sidebar-bottom"><div className="upgrade-card"><Sparkles size={17}/><strong>Your next movie obsession awaits.</strong><span>Find your people. Share your stories.</span><button onClick={() => requireUser('Discover')}>Explore community <ArrowUpRight size={13}/></button></div><button className="profile-mini" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}><div className="avatar avatar-you">{(profileName || user?.email || 'A').slice(0,1).toUpperCase()}</div><span><b>{user ? profileName : 'Your profile'}</b><small>{user ? user.email : 'Sign in to join'}</small></span><span className="more">•••</span></button></div>
+      <div className="sidebar-bottom"><div className="upgrade-card"><Sparkles size={17}/><strong>Your next movie obsession awaits.</strong><span>Find your people. Share your stories.</span><button onClick={() => requireUser('Discover')}>Explore community <ArrowUpRight size={13}/></button></div><div className="profile-mini-wrap"><button className="profile-mini" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}><div className="avatar avatar-you">{(profileName || user?.email || 'A').slice(0,1).toUpperCase()}</div><span><b>{user ? profileName : 'Your profile'}</b><small>{user ? user.email : 'Sign in to join'}</small></span></button><button className="profile-more-button" aria-label="Account settings" title="Account settings" onClick={() => user ? setAccountSettingsOpen(true) : setAuthOpen(true)}>•••</button></div></div>
     </aside>
     <main className="main-content" id="top">
       <header className="topbar"><button className="mobile-menu-toggle" aria-label="Open navigation menu" aria-controls="primary-sidebar" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={21}/></button><div className="mobile-brand"><Clapperboard size={19}/> MOVEAN</div>{active === 'Discover' && <div className="global-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} onFocus={()=>{if(!user){setAuthOpen(true);setQuery('');}}} placeholder="Search films, series, actors, studios..." aria-label="Search Discover"/><kbd>⌘ K</kbd>{query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={15}/></button>}</div>}<nav className="top-pills" aria-label="Sections"><button className={active === 'Home' ? 'on' : ''} onClick={() => requireUser('Home')}>Home</button>{([['movie', 'Movies'], ['tv', 'TV shows'], ['all', 'Directory']] as const).map(([type, label]) => <button key={type} className={active === 'Discover' && catalogType === type ? 'on' : ''} onClick={() => { setCatalogType(type); setCatalogPage(1); requireUser('Discover'); }}>{label}</button>)}</nav><div className="top-actions"><button className="icon-button" onClick={() => user ? setNotice('You are all caught up!') : setAuthOpen(true)} aria-label="Notifications"><Bell size={19}/></button><button className="join-button" onClick={() => user ? requireUser('Profile') : setAuthOpen(true)}>{user ? 'My profile' : 'Join the community'} <ArrowUpRight size={14}/></button></div></header>
@@ -283,6 +285,7 @@ export default function App() {
       <footer className="footer"><span>© 2026 MOVEAN</span><span>MADE FOR THE LOVE OF STORIES</span><span>About · Guidelines · Privacy</span></footer>
     </main>
     {selected && user && <MediaDetailPage item={selected} user={user} onBack={() => setSelected(null)} onNotice={setNotice} onToggleWatchlist={toggleWatchlist} saved={isSaved(selected)} onWatchInMovean={openMedia}/>}
+    {accountSettingsOpen && user && <AccountSettings user={user} displayName={profileName} onDisplayName={setProfileName} onClose={()=>setAccountSettingsOpen(false)} onNotice={setNotice} onSignOut={async()=>{await supabase?.auth.signOut();setAccountSettingsOpen(false);setActive('Home');setQuery('');}}/>}
     {authOpen && <AuthModal user={user} onClose={()=>setAuthOpen(false)}/>}
     {showBackToTop && <button className="back-to-top" aria-label="Back to top" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}>↑</button>}
     {notice && <div className="toast"><Sparkles size={16}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
