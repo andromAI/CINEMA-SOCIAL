@@ -245,7 +245,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
 
   return <section className="media-detail-page">
     <button className="detail-back-button" onClick={onBack}><ArrowLeft size={17}/> Back to cinema</button>
-    <div className="media-hero" style={{ backgroundImage: `linear-gradient(90deg,rgba(8,11,17,.97) 0%,rgba(8,11,17,.82) 48%,rgba(8,11,17,.2) 100%),linear-gradient(0deg,#0d1119,transparent 55%),url(${imageUrl(details.backdrop_path, 'w1280') || imageUrl(details.poster_path, 'w500') || fallback})` }}>
+    <div className="media-hero" style={{ backgroundImage: `linear-gradient(90deg,rgba(8,11,17,.68) 0%,rgba(8,11,17,.48) 52%,rgba(8,11,17,.18) 100%),linear-gradient(0deg,rgba(8,11,17,.58),rgba(8,11,17,.04) 62%),url(${imageUrl(details.backdrop_path, 'w1280') || imageUrl(details.poster_path, 'w500') || fallback})` }}>
       <div className="media-hero-copy">
         <span className="eyebrow"><Clapperboard size={13}/> {mediaType === 'tv' ? 'SERIES PROFILE' : 'FILM PROFILE'}</span>
         <h1>{title}</h1>
