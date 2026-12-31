@@ -66,14 +66,18 @@ export default function AdminPanel({user}:{user:User}) {
    const raw=frame?.getAttribute('src')?.trim();
    if(!raw)return null;
    const parsed=new URL(raw);
-   if(parsed.protocol!=='https:'||parsed.username||parsed.password)return null;
+   const host=parsed.hostname.toLowerCase();
+   const youtubeHost=host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'||host==='youtube-nocookie.com'||host.endsWith('.youtube-nocookie.com')||host==='googlevideo.com'||host.endsWith('.googlevideo.com');
+   if(parsed.protocol!=='https:'||parsed.username||parsed.password||youtubeHost)return null;
    return parsed.toString();
   }catch{return null;}
  };
  const saveTitle=async()=>{
   const embedUrl=videoInputMode==='embed'?extractEmbedUrl(embedCode):null;
   const finalUrl=videoInputMode==='embed'?embedUrl:url.trim();
-  if(!supabase||!title.trim()||!finalUrl||!/^https:\/\//i.test(finalUrl))return notify(videoInputMode==='embed'?'Paste a valid HTTPS iframe embed code.':'Title and a valid HTTPS video URL are required.');
+  let safeHost=false;
+  try{const parsed=new URL(finalUrl||'');const host=parsed.hostname.toLowerCase();const youtubeHost=host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'||host==='youtube-nocookie.com'||host.endsWith('.youtube-nocookie.com')||host==='googlevideo.com'||host.endsWith('.googlevideo.com');safeHost=parsed.protocol==='https:'&&!youtubeHost&&!parsed.username&&!parsed.password;}catch{safeHost=false;}
+  if(!supabase||!title.trim()||!finalUrl||!safeHost||(videoInputMode==='link'&&!/\.(mp4|m4v|webm|mkv|mov|ogv)(?:$|[?#])/i.test(finalUrl)))return notify(videoInputMode==='embed'?'Paste a valid non-YouTube HTTPS iframe embed code.':'Use a direct non-YouTube HTTPS video file URL.');
   const id=Number(mediaId);if(!Number.isInteger(id)||id<=0)return notify('Enter a valid TMDB media ID.');
   const sourceType=videoInputMode==='embed'?'embed':'video';
   const {error}=await supabase.from('admin_media_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:finalUrl,source_type:sourceType,poster_url:poster.trim()||null,is_featured:featured,created_by:user.id},{onConflict:'media_type,media_id'});
