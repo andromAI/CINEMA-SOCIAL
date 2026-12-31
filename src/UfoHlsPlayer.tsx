@@ -10,7 +10,7 @@ function clock(value: number) {
     : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export default function UfoHlsPlayer({ src, poster, title, description, rating, genres }: {
+export default function UfoHlsPlayer({ src, poster, title, description, rating, genres, variant = 'cinematic' }: {
   src: string;
   poster?: string;
   title: string;
