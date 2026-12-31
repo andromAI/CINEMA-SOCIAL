@@ -23,6 +23,7 @@ export default function AdminPanel({user}:{user:User}) {
  const [videoInputMode,setVideoInputMode]=useState<'upload'|'link'|'embed'>('upload');
  const [embedCode,setEmbedCode]=useState('');
  const [trailerUrl,setTrailerUrl]=useState('');
+ const [rightsConfirmed,setRightsConfirmed]=useState(false),[importBusy,setImportBusy]=useState(false),[libraryBusy,setLibraryBusy]=useState(false),[librarySources,setLibrarySources]=useState<MoveanMediaSource[]>([]);
  const [editingId,setEditingId]=useState<string|null>(null);
  const [titleResults,setTitleResults]=useState<MediaItem[]>([]),[titleLookupBusy,setTitleLookupBusy]=useState(false),[selectedDetails,setSelectedDetails]=useState<Awaited<ReturnType<typeof getDetails>>|null>(null);
  const [announcement,setAnnouncement]=useState(''),[siteName,setSiteName]=useState('MOVEAN'),[userSearch,setUserSearch]=useState(''),[adminEmail,setAdminEmail]=useState(''),[titleSearch,setTitleSearch]=useState(''),[categoryName,setCategoryName]=useState(''),[bannerTitle,setBannerTitle]=useState(''),[bannerBody,setBannerBody]=useState(''),[bannerUrl,setBannerUrl]=useState('');
