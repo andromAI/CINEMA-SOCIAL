@@ -87,7 +87,7 @@ export default function App() {
     document.documentElement.lang = savedLanguage;
     document.documentElement.dir = savedLanguage === 'fa' || savedLanguage === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.dataset.moveanTheme = savedTheme;
-    const updateLanguage = (event: Event) => setLanguage((event as CustomEvent<string>).detail || getLanguage());
+    const updateLanguage = () => setLanguage(getLanguage());
     window.addEventListener('movean-language-change', updateLanguage);
     return () => window.removeEventListener('movean-language-change', updateLanguage);
   }, []);
