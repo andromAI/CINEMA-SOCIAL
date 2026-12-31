@@ -224,17 +224,21 @@ export async function importMoveanMedia(payload: {
   });
 }
 
-export async function initMoveanUpload(payload: {
-  filename: string; size: number; mimeType: string; title: string; type: MediaType; id: number; rightsConfirmed: true;
+export async function uploadMoveanVideo(blob: Blob, payload: {
+  filename: string; title: string; type: MediaType; id: number; rightsConfirmed: true;
 }, token: string) {
-  return mediaWorker<{ upload_id: string; url: string; authorization: string; chunk_size: number; max_bytes: number; filename: string }>('/api/media/upload/init', token, {
-    method: 'POST', body: JSON.stringify(payload),
-  });
-}
-
-export async function completeMoveanUpload(uploadId: string, token: string) {
-  return mediaWorker<{ completed: boolean; file: any; playerUrl: string | null }>('/api/media/upload/complete', token, {
-    method: 'POST', body: JSON.stringify({ uploadId }),
+  return mediaWorker<{ uploaded: boolean; duplicate: boolean; file: any; playerUrl: string | null }>('/api/media/upload', token, {
+    method: 'POST',
+    body: blob,
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-Movean-Filename': payload.filename,
+      'X-Movean-Title': payload.title,
+      'X-Movean-Type': payload.type,
+      'X-Movean-Id': String(payload.id),
+      'X-Movean-Size': String(blob.size),
+      'X-Movean-Rights-Confirmed': String(payload.rightsConfirmed),
+    },
   });
 }
 
