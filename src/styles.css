@@ -1009,3 +1009,23 @@ body,.app-shell{background:#070707!important;color:#f4f4f4}
 .movean-social-live .movean-demo-story-card span{font-size:10px;letter-spacing:.2em;color:#c4b5fd}
 .movean-social-live .movean-demo-story-card strong{max-width:480px;font-size:clamp(24px,4vw,40px);line-height:1.25}
 .movean-social-live .movean-demo-story-card small{font-size:11px;color:#aab0c2}
+
+
+/* MOVEAN community shared collections */
+.movean-social-live .movean-shared-lists{margin:28px 0;padding:22px;border:1px solid rgba(148,163,184,.16);border-radius:18px;background:rgba(255,255,255,.025)}
+.movean-social-live .movean-shared-lists-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.movean-social-live .movean-shared-lists-heading h2{margin:5px 0;font-size:21px}
+.movean-social-live .movean-shared-lists-heading p{margin:0;color:var(--text-muted,#929aaa);font-size:13px}
+.movean-social-live .movean-shared-lists-heading>button{border:0;border-radius:10px;padding:10px 14px;background:#d6b477;color:#17130d;font-weight:750;cursor:pointer}
+.movean-social-live .movean-shared-lists-heading>button:disabled{opacity:.55;cursor:wait}
+.movean-social-live .movean-list-share-form{display:grid;grid-template-columns:1fr 1.4fr;gap:9px;margin:15px 0}
+.movean-social-live .movean-list-share-form input{min-width:0;width:100%;border:1px solid rgba(148,163,184,.2);border-radius:9px;padding:10px 12px;background:rgba(0,0,0,.18);color:inherit;font:inherit;font-size:12px}
+.movean-social-live .movean-shared-list-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.movean-social-live .movean-shared-list-card{min-width:0;padding:15px;border:1px solid rgba(148,163,184,.14);border-radius:13px;background:rgba(255,255,255,.025)}
+.movean-social-live .movean-shared-list-card>.eyebrow{font-size:9px;letter-spacing:.08em;color:#d6b477}
+.movean-social-live .movean-shared-list-card h3{margin:8px 0 4px;font-size:16px}
+.movean-social-live .movean-shared-list-card p{margin:0 0 12px;color:var(--text-muted,#929aaa);font-size:12px}
+.movean-social-live .movean-shared-list-titles{display:grid;gap:6px}
+.movean-social-live .movean-shared-list-titles span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:inherit}
+.movean-social-live .movean-shared-list-empty{margin:10px 0 0;color:var(--text-muted,#929aaa);font-size:12px}
+@media(max-width:640px){.movean-social-live .movean-shared-lists{padding:15px}.movean-social-live .movean-shared-lists-heading{flex-direction:column}.movean-social-live .movean-list-share-form,.movean-social-live .movean-shared-list-grid{grid-template-columns:1fr}}
