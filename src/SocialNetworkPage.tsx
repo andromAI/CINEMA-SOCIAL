@@ -27,9 +27,13 @@ const demoStories:SocialStory[] = demoProfiles.slice(0,5).map((p,i)=>({id:'demo-
 const displayInitial = (name:string) => (name.trim()[0] || 'M').toUpperCase();
 const timeAgo = (value:string) => { const diff=Math.max(0,Date.now()-new Date(value).getTime()); const mins=Math.floor(diff/60000); return mins<1?'just now':mins<60?mins+'m ago':mins<1440?Math.floor(mins/60)+'h ago':Math.floor(mins/1440)+'d ago'; };
 const safeFileName = (name:string) => name.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').slice(-90) || 'upload';
+const readDemoState = <T,>(key:string,fallback:T):T => { try { const raw=localStorage.getItem('movean-demo-'+key); return raw?JSON.parse(raw) as T:fallback; } catch { return fallback; } };
 
 export default function SocialNetworkPage({ user, onNotice }: { user:User; onNotice:(message:string)=>void }) {
   const [tab,setTab]=useState<'For You'|'Friends'|'Following'|'Trending'|'Saved'>('For You');
+  const [demoLikes,setDemoLikes]=useState<string[]>(()=>readDemoState('likes',[]));
+  const [demoSaves,setDemoSaves]=useState<string[]>(()=>readDemoState('saves',[]));
+  const [demoComments,setDemoComments]=useState<Record<string,{id:string;body:string;created_at:string}[]>>(()=>readDemoState('comments',{}));
   const [posts,setPosts]=useState<SocialPost[]>([]);
   const [stories,setStories]=useState<SocialStory[]>([]);
   const [sharedLists,setSharedLists]=useState<SocialList[]>([]);
@@ -98,6 +102,10 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
     setPeople((peopleRes.data||[]) as SocialProfile[]);
   },[user.id,onNotice]);
 
+  useEffect(()=>{localStorage.setItem('movean-demo-likes',JSON.stringify(demoLikes));},[demoLikes]);
+  useEffect(()=>{localStorage.setItem('movean-demo-saves',JSON.stringify(demoSaves));},[demoSaves]);
+  useEffect(()=>{localStorage.setItem('movean-demo-comments',JSON.stringify(demoComments));},[demoComments]);
+
   useEffect(()=>{void load(); if(!supabase)return; const channel=supabase.channel('movean-social-live').on('postgres_changes',{event:'*',schema:'public',table:'social_posts'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_stories'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_post_likes'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_post_comments'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_follows'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'social_lists'},()=>void load()).subscribe(); return()=>{void supabase?.removeChannel(channel);};},[load]);
 
   const upload = async(file:File,kind:'posts'|'stories') => {
@@ -144,20 +152,26 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
     setBusy('');if(result.error){onNotice(result.error.message);return;}setFollowing(old=>isFollowing?old.filter(x=>x!==target):[...old,target]);
   };
   const toggleLike=async(post:SocialPost)=>{
+    if(post.demo){setDemoLikes(old=>old.includes(post.id)?old.filter(x=>x!==post.id):[...old,post.id]);return;}
     if(!supabase)return;const next=!post.liked;setPosts(old=>old.map(x=>x.id===post.id?{...x,liked:next,likes:x.likes+(next?1:-1)}:x));
     const result=next?await supabase.from('social_post_likes').insert({post_id:post.id,user_id:user.id}):await supabase.from('social_post_likes').delete().eq('post_id',post.id).eq('user_id',user.id);
     if(result.error){setPosts(old=>old.map(x=>x.id===post.id?{...x,liked:post.liked,likes:post.likes}:x));onNotice(result.error.message);}
   };
   const toggleSave=async(post:SocialPost)=>{
+    if(post.demo){const next=!demoSaves.includes(post.id);setDemoSaves(old=>next?[...old,post.id]:old.filter(x=>x!==post.id));onNotice(next?'Demo post saved on this device.':'Demo post removed from saved items.');return;}
     if(!supabase)return;const next=!post.saved;const result=next?await supabase.from('social_post_saves').insert({post_id:post.id,user_id:user.id}):await supabase.from('social_post_saves').delete().eq('post_id',post.id).eq('user_id',user.id);
     if(result.error){onNotice(result.error.message);return;}setPosts(old=>old.map(x=>x.id===post.id?{...x,saved:next}:x));onNotice(next?'Post saved.':'Post removed from saved items.');
   };
   const loadComments=async(postId:string)=>{
+    const target=feedPosts.find(p=>p.id===postId);
+    if(target?.demo){setComments(old=>({...old,[postId]:demoComments[postId]||[]}));setOpenComments(postId);return;}
     if(!supabase)return;setOpenComments(postId);const {data,error}=await supabase.from('social_post_comments').select('id,user_id,body,created_at').eq('post_id',postId).order('created_at',{ascending:true});if(error){onNotice(error.message);return;}
     const rows=data||[];const ids=[...new Set(rows.map((x:any)=>x.user_id))];const pr=ids.length?await supabase.from('social_profiles').select('id,username,display_name,avatar_url').in('id',ids):{data:[] as any[]};const map=new Map((pr.data||[]).map((x:any)=>[x.id,x]));setComments(old=>({...old,[postId]:rows.map((x:any)=>({...x,profile:map.get(x.user_id)}))}));
   };
   const sendComment=async(postId:string)=>{
-    const body=(commentDraft[postId]||'').trim();if(!supabase||!body)return;const {error}=await supabase.from('social_post_comments').insert({post_id:postId,user_id:user.id,body});if(error){onNotice(error.message);return;}setCommentDraft(old=>({...old,[postId]:''}));await loadComments(postId);setPosts(old=>old.map(x=>x.id===postId?{...x,comments:x.comments+1}:x));
+    const body=(commentDraft[postId]||'').trim();if(!body)return;
+    if(postId.startsWith('demo-post-')){const row={id:'local-'+Date.now(),body,created_at:new Date().toISOString()};setDemoComments(old=>({...old,[postId]:[...(old[postId]||[]),row]}));setComments(old=>({...old,[postId]:[...(old[postId]||[]),row]}));setCommentDraft(old=>({...old,[postId]:''}));return;}
+    if(!supabase)return;const {error}=await supabase.from('social_post_comments').insert({post_id:postId,user_id:user.id,body});if(error){onNotice(error.message);return;}setCommentDraft(old=>({...old,[postId]:''}));await loadComments(postId);setPosts(old=>old.map(x=>x.id===postId?{...x,comments:x.comments+1}:x));
   };
   const saveProfile=async()=>{
     if(!supabase||!profile)return;
@@ -175,8 +189,8 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
     }catch(e){onNotice(e instanceof Error&&'code' in e&&(e as any).code==='23505'?'That username is already taken.':e instanceof Error?e.message:'Profile could not be saved.');}
     finally{setBusy('');}
   };
-  const feedPosts=posts.length>=5?posts:[...posts,...demoPosts.slice(0,Math.max(0,5-posts.length))];
-  const visiblePosts=feedPosts.filter(p=>tab==='Following'||tab==='Friends'?(!p.demo&&following.includes(p.user_id)):tab==='Saved'?(!p.demo&&p.saved):true);
+  const feedPosts=[...posts,...demoPosts.filter(demo=>!posts.some(post=>post.id===demo.id))].map(post=>post.demo?{...post,liked:demoLikes.includes(post.id),saved:demoSaves.includes(post.id),likes:post.likes+(demoLikes.includes(post.id)?1:0),comments:post.comments+(demoComments[post.id]?.length||0)}:post);
+  const visiblePosts=feedPosts.filter(p=>tab==='Following'||tab==='Friends'?(!p.demo&&following.includes(p.user_id)):tab==='Saved'?(p.demo?demoSaves.includes(p.id):p.saved):true);
   const sortedPosts=tab==='Trending'?[...visiblePosts].sort((a,b)=>b.likes-a.likes):visiblePosts;
   const displayPeople=[...people,...demoProfiles.filter(p=>!people.some(real=>real.username===p.username))];
   const filteredPeople=displayPeople.filter(p=>(p.display_name+' '+p.username+' '+p.bio).toLowerCase().includes(search.toLowerCase()));
@@ -198,7 +212,7 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
         <div className="explore-post-head"><div className="explore-person-avatar">{post.profile?.avatar_url?<img src={post.profile.avatar_url} alt=""/>:displayInitial(post.profile?.display_name||'M')}</div><div className="explore-post-author"><b>{post.profile?.display_name||'Cinema member'}</b><span>@{post.profile?.username||'member'} · {timeAgo(post.created_at)}{post.demo?' · DEMO':''}</span></div>{post.user_id===user.id&&<button aria-label="Delete post" onClick={async()=>{if(!supabase)return;const {error}=await supabase.from('social_posts').delete().eq('id',post.id).eq('user_id',user.id);if(error)onNotice(error.message);else{if(post.media_path)await supabase.storage.from('community-media').remove([post.media_path]);await load();}}}><Trash2 size={17}/></button>}<button disabled={post.demo} aria-label="Report post" onClick={()=>void reportPost(post)}><span aria-hidden="true">•••</span></button></div>
         {post.body&&<p className="explore-post-copy">{post.body}</p>}
         {post.media_url&&<div className="movean-social-media">{post.media_kind==='video'?<video src={post.media_url} controls playsInline preload="metadata"/>:<img src={post.media_url} alt="Post media" loading="lazy"/>}</div>}
-        <div className="explore-post-actions"><button disabled={post.demo} title={post.demo?'Demo content':'Like'} className={post.liked?'liked':''} onClick={()=>void toggleLike(post)}><Heart size={19} fill={post.liked?'currentColor':'none'}/><span>{post.likes}</span></button><button disabled={post.demo} title={post.demo?'Demo content':'Comments'} onClick={()=>void loadComments(post.id)}><MessageCircle size={19}/><span>{post.comments}</span></button><button onClick={()=>{if(navigator.share)void navigator.share({title:'MOVEAN post',text:post.body,url:window.location.href}).catch(()=>undefined);else onNotice('Share is not available in this browser.');}}><Send size={18}/><span>Share</span></button><button disabled={post.demo} className={post.saved?'saved':''} onClick={()=>void toggleSave(post)} aria-label="Save post"><Bookmark size={18} fill={post.saved?'currentColor':'none'}/></button></div>
+        <div className="explore-post-actions"><button title={post.demo?'Demo interaction · saved on this device':'Like'} className={post.liked?'liked':''} onClick={()=>void toggleLike(post)}><Heart size={19} fill={post.liked?'currentColor':'none'}/><span>{post.likes}</span></button><button title={post.demo?'Demo comments · saved on this device':'Comments'} onClick={()=>void loadComments(post.id)}><MessageCircle size={19}/><span>{post.comments}</span></button><button onClick={()=>{if(navigator.share)void navigator.share({title:'MOVEAN post',text:post.body,url:window.location.href}).catch(()=>undefined);else onNotice('Share is not available in this browser.');}}><Send size={18}/><span>Share</span></button><button className={post.saved?'saved':''} onClick={()=>void toggleSave(post)} aria-label="Save post"><Bookmark size={18} fill={post.saved?'currentColor':'none'}/></button></div>
         {openComments===post.id&&<div className="movean-comments"><div className="movean-comments-list">{(comments[post.id]||[]).map(c=><div key={c.id}><b>{c.profile?.display_name||'Cinema member'}</b><span>{c.body}</span></div>)}</div><div className="explore-comment-box"><input maxLength={2000} value={commentDraft[post.id]||''} onChange={e=>setCommentDraft(old=>({...old,[post.id]:e.target.value}))} placeholder="Write a comment…"/><button onClick={()=>void sendComment(post.id)}>Send</button></div></div>}
       </article>)}</div>
       {!sortedPosts.length&&<div className="movean-following-empty"><Users size={24}/><b>{tab==='Following'?'Your Following feed is empty':tab==='Saved'?'No saved posts yet':'No posts yet'}</b><span>{tab==='Following'?'Follow members to see their posts here.':tab==='Saved'?'Save posts to find them here later.':'Be the first to share a cinema moment.'}</span></div>}
