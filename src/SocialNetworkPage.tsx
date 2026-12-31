@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 type SocialProfile = { id:string; username:string; display_name:string; bio:string; avatar_url:string|null; cover_url:string|null; location:string; website:string; favorite_genres:string[] };
 type SocialPost = { id:string; user_id:string; body:string; media_url:string|null; media_path:string|null; media_kind:'image'|'video'|null; created_at:string; profile?:SocialProfile; likes:number; comments:number; liked:boolean; saved:boolean; demo?:boolean };
 type SocialStory = { id:string; user_id:string; media_url:string; media_path:string; media_kind:'image'|'video'; caption:string; created_at:string; expires_at:string; profile?:SocialProfile; demo?:boolean };
+type SocialList = { id:string; user_id:string; title:string; description:string; items:Array<{id:number;media_type:string;title:string;poster_path:string|null;release_date?:string|null}>; created_at:string; profile?:SocialProfile };
 
 const demoProfiles:SocialProfile[] = [
   {id:'demo-1',username:'framebyframe',display_name:'Frame by Frame',bio:'Scene breakdowns, hidden details and the craft of cinema.',avatar_url:null,cover_url:null,location:'MOVEAN Studio',website:'',favorite_genres:['Drama','Thriller']},
@@ -31,6 +32,10 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
   const [tab,setTab]=useState<'For You'|'Friends'|'Following'|'Trending'|'Saved'>('For You');
   const [posts,setPosts]=useState<SocialPost[]>([]);
   const [stories,setStories]=useState<SocialStory[]>([]);
+  const [sharedLists,setSharedLists]=useState<SocialList[]>([]);
+  const [listTitle,setListTitle]=useState('My watchlist picks');
+  const [listDescription,setListDescription]=useState('Films and series I want to recommend.');
+  const [sharingList,setSharingList]=useState(false);
   const [people,setPeople]=useState<SocialProfile[]>([]);
   const [following,setFollowing]=useState<string[]>([]);
   const [profile,setProfile]=useState<SocialProfile|null>(null);
@@ -58,15 +63,16 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
 
   const load = useCallback(async () => {
     if(!supabase) { onNotice('Supabase is not configured.'); return; }
-    const [profileRes, postsRes, storiesRes, followsRes, peopleRes, followersRes] = await Promise.all([
+    const [profileRes, postsRes, storiesRes, followsRes, peopleRes, followersRes, listsRes] = await Promise.all([
       supabase.from('social_profiles').select('id,username,display_name,bio,avatar_url,cover_url,location,website,favorite_genres').eq('id',user.id).maybeSingle(),
       supabase.from('social_posts').select('id,user_id,body,media_url,media_path,media_kind,created_at').order('created_at',{ascending:false}).limit(80),
       supabase.from('social_stories').select('id,user_id,media_url,media_path,media_kind,caption,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(80),
       supabase.from('social_follows').select('following_id').eq('follower_id',user.id),
       supabase.from('social_profiles').select('id,username,display_name,bio,avatar_url,cover_url,location,website,favorite_genres').neq('id',user.id).order('created_at',{ascending:false}).limit(60),
-      supabase.from('social_follows').select('follower_id',{count:'exact',head:true}).eq('following_id',user.id)
+      supabase.from('social_follows').select('follower_id',{count:'exact',head:true}).eq('following_id',user.id),
+      supabase.from('social_lists').select('id,user_id,title,description,items,created_at').order('created_at',{ascending:false}).limit(40)
     ]);
-    const firstError=[profileRes,postsRes,storiesRes,followsRes,peopleRes,followersRes].find(x=>x.error)?.error;
+    const firstError=[profileRes,postsRes,storiesRes,followsRes,peopleRes,followersRes,listsRes].find(x=>x.error)?.error;
     if(firstError){ onNotice('Social database needs the latest SQL migration: '+firstError.message); return; }
     const me=(profileRes.data||null) as SocialProfile|null;
     setProfile(me);
@@ -76,7 +82,8 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
     setFollowers(followersRes.count||0);
     const rawPosts=(postsRes.data||[]) as any[];
     const rawStories=(storiesRes.data||[]) as any[];
-    const ids=[...new Set([...rawPosts.map(x=>x.user_id),...rawStories.map(x=>x.user_id),...(peopleRes.data||[]).map((x:any)=>x.id)])];
+    const rawLists=(listsRes.data||[]) as any[];
+    const ids=[...new Set([...rawPosts.map(x=>x.user_id),...rawStories.map(x=>x.user_id),...rawLists.map(x=>x.user_id),...(peopleRes.data||[]).map((x:any)=>x.id)])];
     const [profilesRes,likesRes,commentsRes,savesRes]=await Promise.all([
       ids.length?supabase.from('social_profiles').select('id,username,display_name,bio,avatar_url,cover_url,location,website,favorite_genres').in('id',ids):Promise.resolve({data:[],error:null} as any),
       rawPosts.length?supabase.from('social_post_likes').select('post_id,user_id').in('post_id',rawPosts.map(x=>x.id)):Promise.resolve({data:[],error:null} as any),
@@ -87,6 +94,7 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
     const likeRows=likesRes.data||[], commentRows=commentsRes.data||[], savedIds=new Set((savesRes.data||[]).map((x:any)=>x.post_id));
     setPosts(rawPosts.map(row=>({ ...row, profile:profileMap.get(row.user_id), likes:likeRows.filter((x:any)=>x.post_id===row.id).length, comments:commentRows.filter((x:any)=>x.post_id===row.id).length, liked:likeRows.some((x:any)=>x.post_id===row.id&&x.user_id===user.id), saved:savedIds.has(row.id) })));
     setStories(rawStories.map(row=>({...row,profile:profileMap.get(row.user_id)})));
+    setSharedLists(rawLists.map(row=>({...row,profile:profileMap.get(row.user_id)})));
     setPeople((peopleRes.data||[]) as SocialProfile[]);
   },[user.id,onNotice]);
 
@@ -108,6 +116,19 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
     try{let media:any={};if(postFile)media=await upload(postFile,'posts');const {error}=await supabase.from('social_posts').insert({user_id:user.id,body:draft.trim(),media_url:media.url||null,media_path:media.path||null,media_kind:media.mediaKind||null});if(error)throw error;setDraft('');setPostFile(null);if(postInput.current)postInput.current.value='';await load();onNotice('Your post has been published.');}
     catch(e){onNotice('Post upload failed: '+(e instanceof Error?e.message:'Unknown error'));}
     finally{setBusy('');}
+  };
+  const publishWatchlist=async()=>{
+    if(!supabase)return;
+    setSharingList(true);
+    try{
+      const {data,error}=await supabase.from('user_watchlist').select('media_id,media_type,title,poster_path,release_date').eq('user_id',user.id).order('created_at',{ascending:false}).limit(40);
+      if(error)throw error;
+      if(!data?.length){onNotice('Your watchlist is empty. Add a film or series before sharing it.');return;}
+      const {error:insertError}=await supabase.from('social_lists').insert({user_id:user.id,title:listTitle.trim()||'My watchlist picks',description:listDescription.trim(),items:data.map(row=>({id:row.media_id,media_type:row.media_type,title:row.title,poster_path:row.poster_path,release_date:row.release_date}))});
+      if(insertError)throw insertError;
+      await load();onNotice('Your watchlist has been shared with the MOVEAN community.');
+    }catch(e){onNotice('Could not share list: '+(e instanceof Error?e.message:'Unknown error'));}
+    finally{setSharingList(false);}
   };
   const publishStory=async()=>{
     if(!supabase||!storyFile)return;
@@ -173,7 +194,7 @@ export default function SocialNetworkPage({ user, onNotice }: { user:User; onNot
       <input ref={postInput} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden onChange={e=>setPostFile(e.target.files?.[0]||null)}/>
       {postFile&&<div className="movean-upload-preview"><span>{postFile.name}</span><button disabled={busy==='post'} onClick={()=>void publishPost()}>{busy==='post'?'Publishing…':'Publish post'}</button><button onClick={()=>{setPostFile(null);if(postInput.current)postInput.current.value='';}} aria-label="Remove attachment"><X size={15}/></button></div>}
       {!postFile&&(draft.trim().length>0)&&<div className="movean-publish-row"><span>{draft.length}/3000</span><button disabled={busy==='post'} onClick={()=>void publishPost()}>{busy==='post'?'Publishing…':'Publish post'}</button></div>}
-      <div className="explore-post-list">{sortedPosts.map(post=><article className={'explore-post'+(post.demo?' movean-demo-post':'')} key={post.id}>
+      <section className="movean-shared-lists"><div className="movean-shared-lists-heading"><div><span className="eyebrow">COMMUNITY COLLECTIONS</span><h2>Shared watchlists</h2><p>Discover lists curated by MOVEAN members.</p></div><button disabled={sharingList} onClick={()=>void publishWatchlist()}>{sharingList?'Sharing…':'Share my watchlist'}</button></div><div className="movean-list-share-form"><input aria-label="Shared list title" value={listTitle} maxLength={70} onChange={e=>setListTitle(e.target.value)}/><input aria-label="Shared list description" value={listDescription} maxLength={180} onChange={e=>setListDescription(e.target.value)}/></div><div className="movean-shared-list-grid">{sharedLists.map(list=><article className="movean-shared-list-card" key={list.id}><span className="eyebrow">{list.profile?.display_name||'MOVEAN MEMBER'} · {list.items?.length||0} TITLES</span><h3>{list.title}</h3><p>{list.description}</p><div className="movean-shared-list-titles">{(list.items||[]).slice(0,4).map((item,i)=><span key={item.id+'-'+item.media_type}>{i+1}. {item.title}</span>)}</div></article>)}</div>{!sharedLists.length&&<p className="movean-shared-list-empty">No community lists yet. Share your watchlist to start the collection.</p>}</section><div className="explore-post-list">{sortedPosts.map(post=><article className={'explore-post'+(post.demo?' movean-demo-post':'')} key={post.id}>
         <div className="explore-post-head"><div className="explore-person-avatar">{post.profile?.avatar_url?<img src={post.profile.avatar_url} alt=""/>:displayInitial(post.profile?.display_name||'M')}</div><div className="explore-post-author"><b>{post.profile?.display_name||'Cinema member'}</b><span>@{post.profile?.username||'member'} · {timeAgo(post.created_at)}{post.demo?' · DEMO':''}</span></div>{post.user_id===user.id&&<button aria-label="Delete post" onClick={async()=>{if(!supabase)return;const {error}=await supabase.from('social_posts').delete().eq('id',post.id).eq('user_id',user.id);if(error)onNotice(error.message);else{if(post.media_path)await supabase.storage.from('community-media').remove([post.media_path]);await load();}}}><Trash2 size={17}/></button>}<button disabled={post.demo} aria-label="Report post" onClick={()=>void reportPost(post)}><span aria-hidden="true">•••</span></button></div>
         {post.body&&<p className="explore-post-copy">{post.body}</p>}
         {post.media_url&&<div className="movean-social-media">{post.media_kind==='video'?<video src={post.media_url} controls playsInline preload="metadata"/>:<img src={post.media_url} alt="Post media" loading="lazy"/>}</div>}
