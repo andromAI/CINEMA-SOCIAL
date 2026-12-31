@@ -88,6 +88,13 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
     if (document.fullscreenElement) void document.exitFullscreen();
     else if (shell.requestFullscreen) void shell.requestFullscreen();
   };
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.volume = volume;
+    video.muted = muted;
+  }, [volume, muted]);
+
   const shownVolume = muted ? 0 : volume;
 
   return (
