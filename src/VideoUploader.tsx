@@ -60,6 +60,9 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
         title, type: mediaType, id: mediaId, rightsConfirmed: true,
       }, token);
 
+      if (!init.url || !init.authorization || !init.upload_id) {
+        throw new Error('UFOLOAD returned an incomplete upload grant. Check the Worker response.');
+      }
       const chunkSize = Math.max(1, Math.min(Number(init.chunk_size) || 8 * 1024 * 1024, 256 * 1024 * 1024));
       let offset = 0;
       while (offset < compressed.size) {
@@ -85,7 +88,12 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
       setProgress(100);
       setStatus(`Uploaded to UFOLOAD · ${(file.size / 1024 / 1024).toFixed(1)} MB → ${(compressed.size / 1024 / 1024).toFixed(1)} MB (${reduction}% smaller). Processing may continue in the background.`);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Compression or upload failed.');
+      const message = error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : (() => { try { return JSON.stringify(error); } catch { return String(error); } })();
+      setStatus(`Upload failed: ${message || 'Unknown error'}`);
     } finally {
       if (ffmpeg) {
         try { await ffmpeg.deleteFile(inputName); } catch { /* temporary file may not exist */ }
