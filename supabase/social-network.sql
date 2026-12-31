@@ -100,6 +100,17 @@ create table if not exists public.social_stories (
 );
 create index if not exists social_stories_active_idx on public.social_stories(expires_at desc);
 
+create table if not exists public.social_lists (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null check(length(trim(title)) between 1 and 70),
+  description text not null default '',
+  items jsonb not null default '[]'::jsonb check(jsonb_typeof(items)='array' and jsonb_array_length(items)<=40),
+  created_at timestamptz not null default now()
+);
+create index if not exists social_lists_created_idx on public.social_lists(created_at desc);
+
+alter table public.social_lists enable row level security;
 alter table public.social_profiles enable row level security;
 alter table public.social_posts enable row level security;
 alter table public.social_follows enable row level security;
@@ -107,6 +118,13 @@ alter table public.social_post_likes enable row level security;
 alter table public.social_post_saves enable row level security;
 alter table public.social_post_comments enable row level security;
 alter table public.social_stories enable row level security;
+
+drop policy if exists "Members read shared lists" on public.social_lists;
+create policy "Members read shared lists" on public.social_lists for select to authenticated using(true);
+drop policy if exists "Users share own lists" on public.social_lists;
+create policy "Users share own lists" on public.social_lists for insert to authenticated with check(auth.uid()=user_id);
+drop policy if exists "Users delete own shared lists" on public.social_lists;
+create policy "Users delete own shared lists" on public.social_lists for delete to authenticated using(auth.uid()=user_id);
 
 drop policy if exists "Social profiles visible to members" on public.social_profiles;
 create policy "Social profiles visible to members" on public.social_profiles for select to authenticated using(true);
@@ -162,6 +180,7 @@ drop policy if exists "Users delete own stories" on public.social_stories;
 create policy "Users delete own stories" on public.social_stories for delete to authenticated using(auth.uid()=user_id);
 
 grant select,insert,update on public.social_profiles to authenticated;
+grant select,insert,delete on public.social_lists to authenticated;
 grant select,insert,update,delete on public.social_posts to authenticated;
 grant select,insert,delete on public.social_follows to authenticated;
 grant select,insert,delete on public.social_post_likes to authenticated;
@@ -181,6 +200,7 @@ create policy "Users update own community media" on storage.objects for update t
 do $$
 begin
   if exists(select 1 from pg_publication where pubname='supabase_realtime') then
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_lists') then alter publication supabase_realtime add table public.social_lists; end if;
     if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_posts') then alter publication supabase_realtime add table public.social_posts; end if;
     if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_stories') then alter publication supabase_realtime add table public.social_stories; end if;
     if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='social_post_likes') then alter publication supabase_realtime add table public.social_post_likes; end if;
