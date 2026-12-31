@@ -190,7 +190,7 @@ export async function getTrailers(id: number, type: MediaType): Promise<TrailerV
       .forEach(video => unique.set(video.key, video));
     return [...unique.values()].sort((a, b) =>
       Number(b.official) - Number(a.official) ||
-      Number(a.type === 'Trailer') - Number(b.type === 'Trailer') ||
+      Number(b.type === 'Trailer') - Number(a.type === 'Trailer') ||
       (b.published_at || '').localeCompare(a.published_at || '')
     );
   }
