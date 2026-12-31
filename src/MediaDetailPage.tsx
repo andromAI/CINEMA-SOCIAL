@@ -2,7 +2,7 @@ import ProfileView from './ProfileView';
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ExternalLink, ImagePlus, MessageCircle, Send, Share2, Star, Upload, Video, X } from 'lucide-react';
-import { getCompanyCredits, getCompanyProfile, getPersonCredits, getPersonProfile, getDetails, getExternalRatings, imageUrl, type ExternalRating, type PersonCredit, type PersonProfile, type CompanyProfile } from './api';
+import { getCompanyCredits, getCompanyProfile, getPersonCredits, getPersonProfile, getDetails, getExternalRatings, getTrailers, imageUrl, type TrailerVideo, type ExternalRating, type PersonCredit, type PersonProfile, type CompanyProfile } from './api';
 import { supabase } from './supabase';
 import type { MediaItem } from './types';
 
@@ -27,6 +27,8 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [details, setDetails] = useState<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; external_ids?: { imdb_id?: string | null }; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(item);
   const [comments, setComments] = useState<CommentRow[]>([]);
   const [playbackUrl, setPlaybackUrl] = useState('');
+  const [trailer, setTrailer] = useState<TrailerVideo | null>(null);
+  const [trailerLoading, setTrailerLoading] = useState(true);
   const [externalRatings, setExternalRatings] = useState<ExternalRating[]>([]);
   const [body, setBody] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -130,6 +132,17 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
 
   useEffect(() => {
     let active = true;
+    setTrailer(null);
+    setTrailerLoading(true);
+    getTrailers(item.id, mediaType)
+      .then(videos => { if (active) setTrailer(videos[0] || null); })
+      .catch(() => { if (active) setTrailer(null); })
+      .finally(() => { if (active) setTrailerLoading(false); });
+    return () => { active = false; };
+  }, [item.id, mediaType]);
+
+  useEffect(() => {
+    let active = true;
     setPlaybackUrl('');
     if (supabase) {
       supabase.from('admin_media_links').select('url')
@@ -226,6 +239,9 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       </div>
       <img className="media-hero-poster" src={imageUrl(details.poster_path) || fallback} alt={title}/>
     </div>
+    {trailerLoading && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">OFFICIAL TRAILER · TMDB</span><h2>Loading trailer…</h2></div></section>}
+    {!trailerLoading && trailer && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">OFFICIAL TRAILER · TMDB</span><h2>{trailer.name || `${title} — Official Trailer`}</h2><p>Trailer information provided by TMDB · YouTube</p></div><div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', borderRadius: 18, background: '#000' }}><iframe title={`${title} official trailer`} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}?rel=0`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div></section>}
+    {!trailerLoading && !trailer && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">TRAILER</span><h2>No trailer available</h2><p>TMDB has no YouTube trailer listed for this title in English.</p></div></section>}
     {playbackUrl && <section className="movean-title-player"><div><span className="eyebrow">AVAILABLE ON MOVEAN</span><h2>Watch this title</h2><p>Uploaded and published by the MOVEAN team.</p></div><video controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={playbackUrl}>Your browser does not support HTML video.</video></section>}
     {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Biography, career history and screen credits' : 'Studio history, company information and productions'}</p>
 </div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>
