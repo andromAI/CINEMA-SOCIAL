@@ -147,7 +147,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       if (directUrl) {
         try {
           const parsed = new URL(directUrl);
-          if (parsed.protocol === 'https:' && /\\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) setTrailerSourceUrl(parsed.toString());
+          if (parsed.protocol === 'https:' && /\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) setTrailerSourceUrl(parsed.toString());
         } catch { /* ignore invalid admin trailer URLs */ }
       }
       setTrailer(videos.find(video => video.official) || videos[0] || null);
