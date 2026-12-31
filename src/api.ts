@@ -172,11 +172,23 @@ export type TrailerVideo = {
 };
 
 export async function getTrailers(id: number, type: MediaType): Promise<TrailerVideo[]> {
+  const workerUrl = (import.meta.env.VITE_TRAILER_WORKER_URL as string | undefined)?.trim();
+  if (workerUrl) {
+    const endpoint = new URL('/api/trailer', workerUrl);
+    endpoint.searchParams.set('type', type);
+    endpoint.searchParams.set('id', String(id));
+    const response = await fetch(endpoint.toString());
+    if (!response.ok) throw new Error(`TRAILER_WORKER_${response.status}`);
+    const data = await response.json() as { found?: boolean; video?: TrailerVideo | null };
+    return data.found && data.video ? [data.video] : [];
+  }
+
+  // Local fallback until VITE_TRAILER_WORKER_URL is configured.
   const requests = await Promise.all([
     tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos?language=en-US`),
     tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos`),
   ]);
   const unique = new Map<string, TrailerVideo>();
-  requests.flatMap(result => result.results).filter(video => video.site === 'YouTube' && video.type === 'Trailer' && Boolean(video.key)).forEach(video => unique.set(video.key, video));
+  requests.flatMap(result => result.results).filter(video => video.site === 'YouTube' && ['Trailer', 'Teaser'].includes(video.type) && Boolean(video.key)).forEach(video => unique.set(video.key, video));
   return [...unique.values()].sort((x, y) => Number(y.official) - Number(x.official) || Number(/official/i.test(y.name)) - Number(/official/i.test(x.name)) || (y.published_at || '').localeCompare(x.published_at || ''));
 }
