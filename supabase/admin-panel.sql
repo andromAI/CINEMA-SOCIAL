@@ -34,6 +34,8 @@ create table if not exists public.admin_audit_logs (
   created_at timestamptz not null default now()
 );
 alter table public.profiles add column if not exists is_suspended boolean not null default false;
+alter table public.admin_media_links add column if not exists source_type text not null default 'video' check (source_type in ('video','embed'));
+
 create index if not exists admin_media_featured_idx on public.admin_media_links(is_featured,created_at desc);
 create index if not exists admin_audit_created_idx on public.admin_audit_logs(created_at desc);
 
