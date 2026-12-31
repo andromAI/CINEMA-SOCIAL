@@ -104,6 +104,6 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
     </div>
     {busy&&<div className="movean-video-progress"><span style={{width: progress + '%'}} /></div>}
     {status&&<small className="movean-video-status">{status}</small>}
-    <small className="movean-video-note">The upload uses a temporary signed grant; the UFOLOAD API key stays in the Worker. Only upload videos you have permission to host.</small>
+    <small className="movean-video-note">The video is sent through the MOVEAN Worker; the UFOLOAD API key stays server-side. Only upload videos you have permission to host.</small>
   </div>;
 }
