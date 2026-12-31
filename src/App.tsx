@@ -10,7 +10,7 @@ import PeopleStudiosPage from './PeopleStudiosPage';
 import MoveanAI from './MoveanAI';
 import CinemaLab from './CinemaLab';
 import WatchPage from './WatchPage';
-import { CommunityPage, MessagesPage } from './SocialPages';
+import { CommunityPage, MessagesPage, SocialExplorePage } from './SocialPages';
 import { supabase } from './supabase';
 import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, searchMedia, searchPeople, searchCompanies, type PersonProfile, type CompanyProfile } from './api';
 import type { Genre } from './api';
@@ -29,7 +29,7 @@ const demoPosts: FeedPost[] = [
 ];
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
-type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Watch' | 'Watchlist' | 'Communities' | 'Messages' | 'Profile' | 'Admin';
+type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Watch' | 'Watchlist' | 'Communities' | 'Explore' | 'Messages' | 'Profile' | 'Admin';
 
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
@@ -175,7 +175,7 @@ export default function App() {
 
   const nav = [
     { label: 'Home' as Page, icon: Home }, { label: 'People & Studios' as Page, icon: UserRound }, { label: 'MOVEAN AI' as Page, icon: Bot }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles },
-    { label: 'Communities' as Page, displayLabel: 'Explore', icon: Users }, { label: 'Watch' as Page, icon: Clapperboard }, { label: 'Watchlist' as Page, icon: Bookmark },
+    { label: 'Explore' as Page, icon: Users }, { label: 'Watch' as Page, icon: Clapperboard }, { label: 'Watchlist' as Page, icon: Bookmark },
     { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound }, ...(isAdmin ? [{ label: 'Admin' as Page, icon: Shield }] : []),
   ];
   const requireUser = (page: Page) => {
@@ -210,7 +210,7 @@ export default function App() {
     setProfileBusy(false);
     setNotice(error ? 'ذخیره پروفایل انجام نشد؛ SQL را بررسی کن.' : 'پروفایل ذخیره شد.');
   };
-  const pageTitle = active === 'People & Studios' ? 'People & Studios' : active === 'MOVEAN AI' ? 'MOVEAN AI' : active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Watch' ? 'Watch' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Messages' ? 'Messages' : 'Your profile';
+  const pageTitle = active === 'People & Studios' ? 'People & Studios' : active === 'MOVEAN AI' ? 'MOVEAN AI' : active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Watch' ? 'Watch' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Explore' ? 'Explore' : active === 'Messages' ? 'Messages' : 'Your profile';
 
   return <div className={active === 'Watch' ? 'app-shell watch-mode' + (mobileMenuOpen ? ' watch-sidebar-open' : '') : 'app-shell'}>
     {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
@@ -263,7 +263,7 @@ export default function App() {
         {(() => { const filtered = watchlist.filter(item => (watchlistType==='all'||item.media_type===watchlistType) && titleOf(item).toLowerCase().includes(watchlistQuery.toLowerCase())).sort((a,b)=>watchlistSort==='rating'?(b.vote_average||0)-(a.vote_average||0):watchlistSort==='title'?titleOf(a).localeCompare(titleOf(b)):watchlistSort==='year'?(b.release_date||b.first_air_date||'').localeCompare(a.release_date||a.first_air_date||''):0); return filtered.length ? <><div className="watchlist-summary">Showing {filtered.length} of {watchlist.length} saved titles</div><div className="poster-grid">{filtered.map(item=><MediaCard key={item.media_type+'-'+item.id} item={item} onClick={()=>openMedia(item)}/>)}</div></> : <div className="empty-panel"><Search size={25}/><h2>No matching titles</h2><p>Try another title or clear your filters.</p><button className="clear-filters" onClick={()=>{setWatchlistQuery('');setWatchlistType('all');}}>Clear watchlist filters</button></div>; })()}</> : <div className="empty-panel"><Bookmark size={28}/><h2>Your watchlist is waiting.</h2><p>Save films and series to find them here on any device.</p><button className="join-button" onClick={()=>requireUser('Discover')}>Explore titles <ArrowUpRight size={14}/></button></div>}
       </section> : null}
       {user && !query && active === 'Profile' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">YOUR CINEMA IDENTITY</span><h1>{pageTitle}</h1></div></div><div className="profile-panel"><div className="profile-avatar-large">{profileName.slice(0,1).toUpperCase() || 'C'}</div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} /></label><label>Email<input value={user.email || ''} readOnly/></label><button className="join-button" disabled={profileBusy} onClick={saveProfile}>{profileBusy?'Saving…':'Save profile'}</button><button className="signout-button" onClick={async()=>{await supabase?.auth.signOut();setActive('Home');setQuery('');}}><LogOut size={15}/> Sign out</button></div></section> : null}
-      {user && !query && active === 'Communities' ? <CommunityPage user={user} onNotice={setNotice}/> : null}
+      {user && !query && active === 'Explore' ? <SocialExplorePage user={user} onNotice={setNotice}/> : null}\n      {user && !query && active === 'Communities' ? <CommunityPage user={user} onNotice={setNotice}/> : null}
       {user && !query && active === 'Messages' ? <MessagesPage user={user} onNotice={setNotice}/> : null}
       {user && isAdmin && !query && active === 'Admin' ? <AdminPanel user={user}/> : null}
 
