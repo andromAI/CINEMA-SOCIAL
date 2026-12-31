@@ -11,7 +11,7 @@ const displayInitial = (name:string) => (name.trim()[0] || 'M').toUpperCase();
 const timeAgo = (value:string) => { const diff=Math.max(0,Date.now()-new Date(value).getTime()); const mins=Math.floor(diff/60000); return mins<1?'just now':mins<60?mins+'m ago':mins<1440?Math.floor(mins/60)+'h ago':Math.floor(mins/1440)+'d ago'; };
 const safeFileName = (name:string) => name.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').slice(-90) || 'upload';
 
-export default function SocialNetworkPage({ user, onNotice, onOpenProfile }: { user:User; onNotice:(message:string)=>void; onOpenProfile?:()=>void }) {
+export default function SocialNetworkPage({ user, onNotice }: { user:User; onNotice:(message:string)=>void }) {
   const [tab,setTab]=useState<'For You'|'Friends'|'Following'|'Trending'|'Saved'>('For You');
   const [posts,setPosts]=useState<SocialPost[]>([]);
   const [stories,setStories]=useState<SocialStory[]>([]);
