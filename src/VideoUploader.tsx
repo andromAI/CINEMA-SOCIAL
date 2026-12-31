@@ -24,7 +24,7 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
     if (ffmpegRef.current?.loaded) return ffmpegRef.current;
     const ffmpeg = new FFmpeg();
     ffmpeg.on('progress', ({ progress: value }) => setProgress(Math.max(0, Math.min(65, Math.round(value * 65)))));
-    const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
+    const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
     await ffmpeg.load({
       coreURL: await toBlobURL(base + '/ffmpeg-core.js', 'text/javascript'),
       wasmURL: await toBlobURL(base + '/ffmpeg-core.wasm', 'application/wasm'),
