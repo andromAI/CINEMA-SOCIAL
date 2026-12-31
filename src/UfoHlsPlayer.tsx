@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
-import { Info, Maximize, Pause, Play, Settings, Volume2, VolumeX, X } from 'lucide-react';
+import { Maximize, Pause, Play, Settings, Volume2, VolumeX } from 'lucide-react';
 
 function clock(value: number) {
   if (!Number.isFinite(value) || value < 0) return '0:00';
@@ -30,7 +30,6 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [hoverTime, setHoverTime] = useState<number | null>(null);
-  const [infoOpen, setInfoOpen] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -114,17 +113,6 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
       <div className="movean-player-shell" ref={shellRef}>
         <video ref={videoRef} playsInline preload="metadata" poster={poster} aria-label={title} onClick={togglePlay} />
         <div className="movean-player-shade" />
-        {!infoOpen && <div className="movean-player-top">
-          <div className="movean-player-heading">
-            <h3>{title}</h3>
-            <div className="movean-player-meta">
-              {rating != null && <span className="movean-player-rating">★ {rating.toFixed(1)} <small>/ 10</small></span>}
-              {genres?.length ? <span>{genres.slice(0, 3).join(' · ')}</span> : <span>MOVEAN VIDEO</span>}
-            </div>
-          </div>
-          <button type="button" className="movean-player-info" onClick={() => setInfoOpen(true)} aria-label="Movie information" aria-expanded={infoOpen}><Info size={19}/></button>
-        </div>}
-        {infoOpen && <button type="button" className="movean-player-info movean-player-info-close" onClick={() => setInfoOpen(false)} aria-label="Close movie information"><X size={19}/></button>}
         <button type="button" className="movean-player-center" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? <Pause size={27} fill="currentColor"/> : <Play size={29} fill="currentColor"/>}
         </button>
@@ -147,7 +135,7 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
           </div>
           <button type="button" className="movean-player-icon" onClick={toggleFullscreen} aria-label="Fullscreen"><Maximize size={18}/></button>
         </div>
-        {infoOpen && <div className="movean-player-info-panel"><strong>{title}</strong>{rating != null && <span>★ {rating.toFixed(1)} / 10</span>}{genres?.length ? <span>{genres.join(' · ')}</span> : null}{description && <p>{description}</p>}</div>}
+
         {error && <div className="movean-player-error" role="status">{error}</div>}
       </div>
     </div>
