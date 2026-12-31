@@ -54,7 +54,7 @@ export default function AdminPanel({user}:{user:User}) {
  };
  const chooseTitle=async(item:MediaItem)=>{
   const type=item.media_type==='tv'?'tv':'movie';setTitleLookupBusy(true);setTitleResults([]);
-  try{const details=await getDetails(Number(item.id),type);setSelectedDetails(details);setTitle(details.title||details.name||item.title||item.name||'');setMediaId(String(details.id));setMediaType(type);setPoster(imageUrl(details.poster_path,'w500'));}
+  try{const details=await getDetails(Number(item.id),type);setSelectedDetails(details);setTitle(details.title||details.name||item.title||item.name||'');setMediaId(String(details.id));setMediaType(type);setPoster(imageUrl(details.poster_path,'w500'));setTrailerUrl('');}
   catch{notify('Could not load this title details from TMDB.');}
   finally{setTitleLookupBusy(false);}
  };
@@ -83,7 +83,7 @@ export default function AdminPanel({user}:{user:User}) {
   try{parsed=new URL(trailerUrl.trim());}catch{return notify('Enter a valid direct trailer URL.');}
   if(!supabase||!title.trim()||!Number.isInteger(id)||id<=0)return notify('Select a TMDB title first.');
   if(parsed.protocol!=='https:'||!(/\\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname+parsed.search)))return notify('Use a direct HTTPS MP4, WebM or OGV trailer file URL.');
-  const {error}=await supabase.from('admin_trailer_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:parsed.toString(),poster_url:poster.trim()||null,is_published:featured,created_by:user.id},{onConflict:'media_type,media_id'});
+  const {error}=await supabase.from('admin_trailer_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:parsed.toString(),poster_url:poster.trim()||null,is_published:true,created_by:user.id},{onConflict:'media_type,media_id'});
   if(error)return notify(error.message);await audit('upsert_trailer_source',title,{media_id:id,media_type:mediaType});notify('Direct trailer source saved. It will play inside MOVEAN.');
  };
  const editTitle=(row:LinkRow)=>{setEditingId(row.id);setTitle(row.title);setMediaId(String(row.media_id));setMediaType(row.media_type);setUrl(row.url);setEmbedCode('');setVideoInputMode(row.source_type==='embed'?'embed':'link');setPoster(row.poster_url||'');setSelectedDetails(null);setTitleResults([]);setFeatured(row.is_featured);setTab('titles');window.scrollTo({top:0,behavior:'smooth'});};
