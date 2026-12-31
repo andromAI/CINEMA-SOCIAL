@@ -2,7 +2,7 @@ import MoodHome from './MoodHome';
 import AdminPanel, { FeaturedHomepageLinks } from './AdminPanel';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowUpRight, Menu, Bell, Bookmark, Bot, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound, Shield } from 'lucide-react';
+import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, Bot, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound, Shield } from 'lucide-react';
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
 import TalentStudioExplorer from './TalentStudioExplorer';
@@ -13,6 +13,7 @@ import WatchPage from './WatchPage';
 import { CommunityPage, MessagesPage } from './SocialPages';
 import SocialNetworkPage from './SocialNetworkPage';
 import MovieUniversePage from './MovieUniversePage';
+import ViewedPage from './ViewedPage';
 import { supabase } from './supabase';
 import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, searchMedia, searchPeople, searchCompanies, type PersonProfile, type CompanyProfile } from './api';
 import type { Genre } from './api';
@@ -31,7 +32,7 @@ const demoPosts: FeedPost[] = [
 ];
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
-type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Movie Universe' | 'Watch' | 'Watchlist' | 'Communities' | 'Explore' | 'Messages' | 'Profile' | 'Admin';
+type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Movie Universe' | 'Watch' | 'Watchlist' | 'Viewed' | 'Communities' | 'Explore' | 'Messages' | 'Profile' | 'Admin';
 
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
@@ -179,7 +180,7 @@ export default function App() {
 
   const nav = [
     { label: 'Home' as Page, icon: Home }, { label: 'People & Studios' as Page, icon: UserRound }, { label: 'MOVEAN AI' as Page, icon: Bot }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles }, { label: 'Movie Universe' as Page, icon: Clapperboard },
-    { label: 'Explore' as Page, icon: Users }, { label: 'Watch' as Page, icon: Clapperboard }, { label: 'Watchlist' as Page, icon: Bookmark },
+    { label: 'Explore' as Page, icon: Users }, { label: 'Watch' as Page, icon: Clapperboard }, { label: 'Watchlist' as Page, icon: Bookmark }, { label: 'Viewed' as Page, icon: Clock3 },
     { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound }, ...(isAdmin ? [{ label: 'Admin' as Page, icon: Shield }] : []),
   ];
   const requireUser = (page: Page) => {
@@ -190,6 +191,7 @@ export default function App() {
   const openMedia = (item: MediaItem) => {
     if (!user) { setNotice('برای مشاهده جزئیات فیلم‌ها ابتدا وارد حساب شو.'); setAuthOpen(true); return; }
     setSelected(item);
+    void supabase?.from('user_view_history').upsert({user_id:user.id,media_id:item.id,media_type:item.media_type||'movie',title:titleOf(item),poster_path:item.poster_path,vote_average:item.vote_average||0,release_date:item.release_date||item.first_air_date||null,overview:item.overview||'',viewed_at:new Date().toISOString()},{onConflict:'user_id,media_id,media_type'}).then(({error})=>{if(error)setNotice('Viewing history needs the viewing-history SQL migration.');});
   };
   const isSaved = (item: MediaItem) => watchlist.some(saved => saved.id === item.id && saved.media_type === item.media_type);
   const toggleWatchlist = async (item: MediaItem) => {
@@ -218,7 +220,7 @@ export default function App() {
     setProfileBusy(false);
     setNotice(error ? 'ذخیره پروفایل انجام نشد؛ SQL را بررسی کن.' : 'پروفایل ذخیره شد.');
   };
-  const pageTitle = active === 'People & Studios' ? 'People & Studios' : active === 'MOVEAN AI' ? 'MOVEAN AI' : active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Movie Universe' ? 'Movie Universe' : active === 'Watch' ? 'Watch' : active === 'Watchlist' ? 'Your watchlist' : active === 'Communities' ? 'Communities' : active === 'Explore' ? 'Explore' : active === 'Messages' ? 'Messages' : 'Your profile';
+  const pageTitle = active === 'People & Studios' ? 'People & Studios' : active === 'MOVEAN AI' ? 'MOVEAN AI' : active === 'Discover' ? 'Discover films & series' : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Movie Universe' ? 'Movie Universe' : active === 'Watch' ? 'Watch' : active === 'Watchlist' ? 'Your watchlist' : active === 'Viewed' ? 'Viewed' : active === 'Communities' ? 'Communities' : active === 'Explore' ? 'Explore' : active === 'Messages' ? 'Messages' : 'Your profile';
 
   return <div className={active === 'Watch' ? 'app-shell watch-mode' + (mobileMenuOpen ? ' watch-sidebar-open' : '') : 'app-shell'}>
     {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
@@ -265,6 +267,7 @@ export default function App() {
         <div className="catalog-pagination"><button disabled={catalogPage<=1||catalogLoading} onClick={()=>setCatalogPage(p=>Math.max(1,p-1))}>Previous</button><span>{catalogPage} / {catalogPages}</span><button disabled={catalogPage>=catalogPages||catalogLoading} onClick={()=>setCatalogPage(p=>Math.min(catalogPages,p+1))}>Next page <ArrowUpRight size={13}/></button></div>
       </section> : null}
       {user && !query && active === 'Movie Universe' ? <MovieUniversePage watchlist={watchlist} onOpen={openMedia} onSave={item=>void toggleWatchlist(item)}/> : null}
+      {user && !query && active === 'Viewed' ? <ViewedPage user={user} onOpen={openMedia}/> : null}
       {user && !query && active === 'Watch' ? <WatchPage trending={trending} nowPlaying={nowPlaying} onOpen={openMedia}/> : null}
       {user && !query && active === 'Cinema Lab' ? <CinemaLab trending={trending} watchlist={watchlist} onOpenMedia={openMedia} onSave={item=>void toggleWatchlist(item)}/> : null}
       {user && !query && active === 'Watchlist' ? <section className="page-section watchlist-page"><div className="section-heading"><div><span className="eyebrow">SAVED TO YOUR ACCOUNT</span><h1>{pageTitle}</h1><p>{watchlist.length} saved {watchlist.length === 1 ? 'title' : 'titles'} · synced to your account</p></div><button className="watchlist-export" onClick={() => { const rows = [['Title','Type','Year','Rating'], ...watchlist.map(item => [titleOf(item), item.media_type || 'movie', (item.release_date || item.first_air_date || '').slice(0,4), item.vote_average || 0])]; const csv = rows.map(row => row.map(value => '"'+String(value).replace(/"/g,'""')+'"').join(',')).join('\\n'); const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); const link = document.createElement('a'); link.href=url; link.download='movean-watchlist.csv'; link.click(); URL.revokeObjectURL(url); }} disabled={!watchlist.length}>Export CSV ↗</button></div>
