@@ -189,7 +189,18 @@ async function mediaWorker<T>(path: string, token?: string, init: RequestInit = 
     },
   });
   const data = await response.json().catch(() => ({})) as any;
-  if (!response.ok) throw new Error(data.error || `MEDIA_WORKER_${response.status}`);
+  if (!response.ok) {
+    const details = data.details;
+    const detailMessage = typeof details === 'string'
+      ? details
+      : details?.error || details?.message || details?.details?.reason || '';
+    const parts = [
+      data.error || `MEDIA_WORKER_${response.status}`,
+      data.upstreamStatus ? `UFOLOAD HTTP ${data.upstreamStatus}` : '',
+      detailMessage,
+    ].filter(Boolean);
+    throw new Error(parts.join(' · '));
+  }
   return data as T;
 }
 
