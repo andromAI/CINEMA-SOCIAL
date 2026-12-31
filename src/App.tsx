@@ -110,6 +110,8 @@ export default function App() {
         updated_at: new Date().toISOString(),
       }, { onConflict: 'id' });
       if (profileError) setNotice('Profile table is not ready. Run the supplied Supabase SQL setup.');
+      const { error: socialProfileError } = await client.from('social_profiles').update({ display_name: displayName, updated_at: new Date().toISOString() }).eq('id', user.id);
+      if (socialProfileError && socialProfileError.code !== 'PGRST116') setNotice('Social profile migration is required to sync your public name.');
       const { data, error } = await client.from('user_watchlist').select('media_id, media_type, title, poster_path, vote_average, release_date, overview').eq('user_id', user.id).order('created_at', { ascending: false });
       if (!error && data) setWatchlist(data.map(row => ({ id: row.media_id, media_type: row.media_type, title: row.title, poster_path: row.poster_path, vote_average: row.vote_average, release_date: row.release_date, overview: row.overview } as MediaItem)));
     };
@@ -208,6 +210,10 @@ export default function App() {
     if (!user || !supabase) return;
     setProfileBusy(true);
     const { error } = await supabase.from('profiles').upsert({ id: user.id, email: user.email, display_name: profileName.trim() || 'Cinema member', updated_at: new Date().toISOString() }, { onConflict: 'id' });
+    if (!error) {
+      const { error: socialError } = await supabase.from('social_profiles').update({ display_name: profileName.trim() || 'Cinema member', updated_at: new Date().toISOString() }).eq('id', user.id);
+      if (socialError) { setProfileBusy(false); setNotice('نام حساب ذخیره شد اما پروفایل اجتماعی نیاز به SQL جدید دارد.'); return; }
+    }
     setProfileBusy(false);
     setNotice(error ? 'ذخیره پروفایل انجام نشد؛ SQL را بررسی کن.' : 'پروفایل ذخیره شد.');
   };
@@ -264,7 +270,7 @@ export default function App() {
         {(() => { const filtered = watchlist.filter(item => (watchlistType==='all'||item.media_type===watchlistType) && titleOf(item).toLowerCase().includes(watchlistQuery.toLowerCase())).sort((a,b)=>watchlistSort==='rating'?(b.vote_average||0)-(a.vote_average||0):watchlistSort==='title'?titleOf(a).localeCompare(titleOf(b)):watchlistSort==='year'?(b.release_date||b.first_air_date||'').localeCompare(a.release_date||a.first_air_date||''):0); return filtered.length ? <><div className="watchlist-summary">Showing {filtered.length} of {watchlist.length} saved titles</div><div className="poster-grid">{filtered.map(item=><MediaCard key={item.media_type+'-'+item.id} item={item} onClick={()=>openMedia(item)}/>)}</div></> : <div className="empty-panel"><Search size={25}/><h2>No matching titles</h2><p>Try another title or clear your filters.</p><button className="clear-filters" onClick={()=>{setWatchlistQuery('');setWatchlistType('all');}}>Clear watchlist filters</button></div>; })()}</> : <div className="empty-panel"><Bookmark size={28}/><h2>Your watchlist is waiting.</h2><p>Save films and series to find them here on any device.</p><button className="join-button" onClick={()=>requireUser('Discover')}>Explore titles <ArrowUpRight size={14}/></button></div>}
       </section> : null}
       {user && !query && active === 'Profile' ? <section className="page-section"><div className="section-heading"><div><span className="eyebrow">YOUR CINEMA IDENTITY</span><h1>{pageTitle}</h1></div></div><div className="profile-panel"><div className="profile-avatar-large">{profileName.slice(0,1).toUpperCase() || 'C'}</div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} /></label><label>Email<input value={user.email || ''} readOnly/></label><button className="join-button" disabled={profileBusy} onClick={saveProfile}>{profileBusy?'Saving…':'Save profile'}</button><button className="signout-button" onClick={async()=>{await supabase?.auth.signOut();setActive('Home');setQuery('');}}><LogOut size={15}/> Sign out</button></div></section> : null}
-      {user && !query && active === 'Explore' ? <SocialNetworkPage user={user} onNotice={setNotice} onOpenProfile={() => requireUser('Profile')}/> : null}
+      {user && !query && active === 'Explore' ? <SocialNetworkPage user={user} onNotice={setNotice}/> : null}
       {user && !query && active === 'Communities' ? <CommunityPage user={user} onNotice={setNotice}/> : null}
       {user && !query && active === 'Messages' ? <MessagesPage user={user} onNotice={setNotice}/> : null}
       {user && isAdmin && !query && active === 'Admin' ? <AdminPanel user={user}/> : null}
