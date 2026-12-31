@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { X, UserRound, Languages, Palette, LogOut, Save } from 'lucide-react';
 import { supabase } from './supabase';
+import { LANGUAGES, applyLanguage, translate } from './i18n';
 
 type Tab = 'profile' | 'language' | 'appearance';
 type Props = { user: User; displayName: string; onDisplayName: (name: string) => void; onClose: () => void; onNotice: (message: string) => void; onSignOut: () => void };
@@ -64,9 +65,7 @@ export default function AccountSettings({ user, displayName, onDisplayName, onCl
 
   const saveLanguage = (value: string) => {
     setLanguage(value);
-    localStorage.setItem('movean-language', value);
-    document.documentElement.lang = value;
-    document.documentElement.dir = value === 'fa' ? 'rtl' : 'ltr';
+    applyLanguage(value);
   };
   const saveTheme = (value: string) => {
     setTheme(value);
@@ -76,7 +75,7 @@ export default function AccountSettings({ user, displayName, onDisplayName, onCl
 
   return <div className="account-settings-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="account-settings" role="dialog" aria-modal="true" aria-labelledby="account-settings-title">
-      <header className="account-settings-head"><div><span className="eyebrow">YOUR MOVEAN ACCOUNT</span><h2 id="account-settings-title">Account settings</h2><p>{user.email}</p></div><button aria-label="Close settings" onClick={onClose}><X size={19}/></button></header>
+      <header className="account-settings-head"><div><span className="eyebrow">{translate('Your MOVEAN account', language)}</span><h2 id="account-settings-title">{translate('Account settings', language)}</h2><p>{user.email}</p></div><button aria-label="Close settings" onClick={onClose}><X size={19}/></button></header>
       <div className="account-settings-layout">
         <nav className="account-settings-tabs" aria-label="Account settings sections">
           <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}><UserRound size={17}/> Profile</button>
@@ -84,19 +83,19 @@ export default function AccountSettings({ user, displayName, onDisplayName, onCl
           <button className={tab === 'appearance' ? 'active' : ''} onClick={() => setTab('appearance')}><Palette size={17}/> Appearance</button>
         </nav>
         <div className="account-settings-content">
-          {tab === 'profile' && <div className="account-settings-fields"><h3>Profile information</h3><p>Manage the details shown on your MOVEAN account and community profile.</p>
-            <label>Display name<input value={name} maxLength={60} onChange={event => setName(event.target.value)}/></label>
-            <label>Bio<textarea value={bio} maxLength={300} rows={3} onChange={event => setBio(event.target.value)} placeholder="Tell the community what you love about cinema…"/></label>
-            <label>Location<input value={location} maxLength={80} onChange={event => setLocation(event.target.value)} placeholder="City or country"/></label>
-            <label>Website<input value={website} maxLength={200} onChange={event => setWebsite(event.target.value)} placeholder="https://…"/></label>
-            <label>Favorite genres<input value={genres} onChange={event => setGenres(event.target.value)} placeholder="Sci-Fi, Drama, Thriller"/></label>
+          {tab === 'profile' && <div className="account-settings-fields"><h3>{translate('Profile information', language)}</h3><p>{translate('Manage the details shown on your MOVEAN account and community profile.', language)}</p>
+            <label>{translate('Display name', language)}<input value={name} maxLength={60} onChange={event => setName(event.target.value)}/></label>
+            <label>{translate('Bio', language)}<textarea value={bio} maxLength={300} rows={3} onChange={event => setBio(event.target.value)} placeholder="Tell the community what you love about cinema…"/></label>
+            <label>{translate('Location', language)}<input value={location} maxLength={80} onChange={event => setLocation(event.target.value)} placeholder="City or country"/></label>
+            <label>{translate('Website', language)}<input value={website} maxLength={200} onChange={event => setWebsite(event.target.value)} placeholder="https://…"/></label>
+            <label>{translate('Favorite genres', language)}<input value={genres} onChange={event => setGenres(event.target.value)} placeholder="Sci-Fi, Drama, Thriller"/></label>
             <button className="account-settings-save" disabled={busy} onClick={() => void saveProfile()}><Save size={16}/>{busy ? 'Saving…' : 'Save profile'}</button>
           </div>}
-          {tab === 'language' && <div className="account-settings-choice"><h3>Language</h3><p>Choose your preferred language. Your choice is saved on this device.</p>{[['en','English','English'],['fa','فارسی','Persian'],['nl','Nederlands','Dutch']].map(([value,label,detail])=><button key={value} className={language === value ? 'selected' : ''} onClick={() => saveLanguage(value)}><span><b>{label}</b><small>{detail}</small></span><i>{language === value ? 'Selected' : 'Choose'}</i></button>)}</div>}
-          {tab === 'appearance' && <div className="account-settings-choice"><h3>Appearance</h3><p>Choose the visual tone for MOVEAN.</p>{[['obsidian','Obsidian','The original dark cinema look'],['midnight','Midnight','Cool, deep blue surfaces'],['cinema','Cinema gold','Warm cinematic highlights']].map(([value,label,detail])=><button key={value} className={theme === value ? 'selected' : ''} onClick={() => saveTheme(value)}><span><b>{label}</b><small>{detail}</small></span><i>{theme === value ? 'Selected' : 'Choose'}</i></button>)}</div>}
+          {tab === 'language' && <div className="account-settings-choice"><h3>{translate('Language', language)}</h3><p>{translate('Choose your preferred language. Your choice is saved on this device.', language)}</p>{LANGUAGES.map(item=><button key={item.code} className={language === item.code ? 'selected' : ''} onClick={() => saveLanguage(item.code)}><span><b>{item.name}</b><small>{item.native}</small></span><i>{language === item.code ? 'Selected' : 'Choose'}</i></button>)}</div>}
+          {tab === 'appearance' && <div className="account-settings-choice"><h3>{translate('Appearance', language)}</h3><p>{translate('Choose the visual tone for MOVEAN.', language)}</p>{[['obsidian','Obsidian','The original dark cinema look'],['midnight','Midnight','Cool, deep blue surfaces'],['cinema','Cinema gold','Warm cinematic highlights']].map(([value,label,detail])=><button key={value} className={theme === value ? 'selected' : ''} onClick={() => saveTheme(value)}><span><b>{label}</b><small>{detail}</small></span><i>{theme === value ? 'Selected' : 'Choose'}</i></button>)}</div>}
         </div>
       </div>
-      <footer className="account-settings-footer"><button className="account-settings-signout" onClick={onSignOut}><LogOut size={15}/> Sign out</button><button onClick={onClose}>Close</button></footer>
+      <footer className="account-settings-footer"><button className="account-settings-signout" onClick={onSignOut}><LogOut size={15}/> Sign out</button><button onClick={onClose}>{translate('Close', language)}</button></footer>
     </section>
   </div>;
 }
