@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
-import { Maximize, Pause, Play, Settings, Volume2, VolumeX } from 'lucide-react';
+import { Info, Maximize, Pause, Play, Settings, Volume2, VolumeX, X } from 'lucide-react';
 
 function clock(value: number) {
   if (!Number.isFinite(value) || value < 0) return '0:00';
@@ -29,6 +29,7 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [hoverTime, setHoverTime] = useState<number | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -84,9 +85,14 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
   };
   const toggleFullscreen = () => {
     const shell = shellRef.current;
+    const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (!shell) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else if (shell.requestFullscreen) void shell.requestFullscreen();
+    if (document.fullscreenElement) { void document.exitFullscreen(); return; }
+    if (shell.requestFullscreen) {
+      void shell.requestFullscreen().catch(() => video?.webkitEnterFullscreen?.());
+      return;
+    }
+    video?.webkitEnterFullscreen?.();
   };
   useEffect(() => {
     const video = videoRef.current;
@@ -109,9 +115,9 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
               {rating != null && <span className="movean-player-rating">★ {rating.toFixed(1)} <small>/ 10</small></span>}
               {genres?.length ? <span>{genres.slice(0, 3).join(' · ')}</span> : <span>MOVEAN VIDEO</span>}
             </div>
-            {description && <p>{description}</p>}
+
           </div>
-          <button type="button" className="movean-player-fullscreen movean-player-top-fullscreen" onClick={toggleFullscreen} aria-label="Fullscreen"><Maximize size={19}/></button>
+          <button type="button" className="movean-player-info" onClick={() => setInfoOpen(value => !value)} aria-label="Movie information" aria-expanded={infoOpen}><Info size={19}/></button>
         </div>
         <button type="button" className="movean-player-center" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? <Pause size={27} fill="currentColor"/> : <Play size={29} fill="currentColor"/>}
@@ -135,6 +141,7 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
           </div>
           <button type="button" className="movean-player-icon" onClick={toggleFullscreen} aria-label="Fullscreen"><Maximize size={18}/></button>
         </div>
+        {infoOpen && <div className="movean-player-info-panel"><button type="button" onClick={() => setInfoOpen(false)} aria-label="Close information"><X size={16}/></button><strong>{title}</strong>{rating != null && <span>★ {rating.toFixed(1)} / 10</span>}{genres?.length ? <span>{genres.join(' · ')}</span> : null}{description && <p>{description}</p>}</div>}
         {error && <div className="movean-player-error" role="status">{error}</div>}
       </div>
     </div>
