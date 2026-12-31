@@ -67,7 +67,7 @@ export default function SocialNetworkPage({ user, onNotice, onOpenProfile }: { u
       rawPosts.length?supabase.from('social_post_comments').select('post_id').in('post_id',rawPosts.map(x=>x.id)):Promise.resolve({data:[],error:null} as any),
       rawPosts.length?supabase.from('social_post_saves').select('post_id').eq('user_id',user.id).in('post_id',rawPosts.map(x=>x.id)):Promise.resolve({data:[],error:null} as any)
     ]);
-    const profileMap=new Map((profilesRes.data||[]).map((x:any)=>[x.id,x]));
+    const profileMap=new Map<string,SocialProfile>((profilesRes.data||[]).map((x:any)=>[x.id,x as SocialProfile] as [string,SocialProfile]));
     const likeRows=likesRes.data||[], commentRows=commentsRes.data||[], savedIds=new Set((savesRes.data||[]).map((x:any)=>x.post_id));
     setPosts(rawPosts.map(row=>({ ...row, profile:profileMap.get(row.user_id), likes:likeRows.filter((x:any)=>x.post_id===row.id).length, comments:commentRows.filter((x:any)=>x.post_id===row.id).length, liked:likeRows.some((x:any)=>x.post_id===row.id&&x.user_id===user.id), saved:savedIds.has(row.id) })));
     setStories(rawStories.map(row=>({...row,profile:profileMap.get(row.user_id)})));
