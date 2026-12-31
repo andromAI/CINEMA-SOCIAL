@@ -17,6 +17,7 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
   description?: string;
   rating?: number;
   genres?: string[];
+  variant?: 'cinematic' | 'trailer';
 }) {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -35,6 +36,11 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
     const video = videoRef.current;
     if (!video || !src) return;
     setError('');
+    const isHls = /\.m3u8(?:$|[?#])/i.test(src);
+    if (!isHls) {
+      video.src = src;
+      return () => { video.pause(); video.removeAttribute('src'); video.load(); };
+    }
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = src;
       return () => { video.pause(); video.removeAttribute('src'); video.load(); };
@@ -104,7 +110,7 @@ export default function UfoHlsPlayer({ src, poster, title, description, rating, 
   const shownVolume = muted ? 0 : volume;
 
   return (
-    <div className="movean-cinema-stage">
+    <div className={`movean-cinema-stage ${variant === 'trailer' ? 'movean-player-trailer' : ''}`}>
       <div className="movean-player-shell" ref={shellRef}>
         <video ref={videoRef} playsInline preload="metadata" poster={poster} aria-label={title} onClick={togglePlay} />
         <div className="movean-player-shade" />
