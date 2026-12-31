@@ -246,3 +246,10 @@ export async function uploadMoveanVideo(blob: Blob, payload: {
 export async function getMoveanMediaFile(fileId: string, token: string) {
   return mediaWorker<{ file: any; status: string; playerUrl: string | null; playbackUrl: string | null; posterUrl: string | null }>(`/api/media/file?id=${encodeURIComponent(fileId)}`, token);
 }
+
+
+export async function getSimilarTitles(item: MediaItem): Promise<MediaItem[]> {
+  const type: MediaType = item.media_type === 'tv' ? 'tv' : 'movie';
+  const data = await tmdb<{ results: MediaItem[] }>(`/${type}/${item.id}/recommendations?language=en-US&page=1`);
+  return data.results.slice(0, 12).map(title => ({ ...title, media_type: type }));
+}
