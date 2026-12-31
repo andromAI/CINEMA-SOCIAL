@@ -394,7 +394,7 @@
 .watch-brand{display:flex;align-items:center;gap:9px;white-space:nowrap;font:800 12px Manrope;letter-spacing:1.8px;color:#f3eee6}
 .watch-brand svg{color:#d6b477}.watch-brand span{color:#8c929d;font-size:9px;letter-spacing:1.2px}
 .watch-categories{display:flex;align-items:center;gap:19px}.watch-categories button{padding:8px 1px;border:0;border-bottom:1px solid transparent;background:none;color:#9299a5;font-size:11px}.watch-categories button.active{border-color:#d6b477;color:#e6c78f}
-.watch-search{display:flex;align-items:center;gap:8px;width:min(260px,30vw);margin-left:auto;padding:9px 11px;border:1px solid #ffffff18;border-radius:8px;background:#11151d;color:#9299a5}.watch-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f5f5f2;font:inherit;font-size:11px}
+
 .watch-hero{position:relative;display:flex;align-items:flex-end;min-height:clamp(390px,46vw,590px);overflow:hidden;border:1px solid #ffffff12;border-radius:17px;background-color:#101722;background-size:cover;background-position:center 34%;box-shadow:0 25px 70px #0005}
 .watch-hero-content{width:min(560px,60%);padding:clamp(24px,4vw,55px);padding-bottom:37px}.watch-kicker,.watch-row-heading>div>span{font:700 8px Manrope;letter-spacing:2px;color:#d6b477}
 .watch-hero h1{margin:14px 0 10px;font:900 clamp(34px,6vw,68px)/.98 Manrope;letter-spacing:-2px;text-transform:uppercase;color:#f6f4ef;text-shadow:0 3px 22px #0008}
@@ -423,8 +423,6 @@
 .watch-rail>button:hover,.watch-rail>button.active{background:#d6b4771c;color:#e7c58f}
 .watch-main{width:calc(100% - 68px);min-width:0;margin-left:68px;padding:0 28px 94px}
 .watch-topline{height:62px;display:grid;grid-template-columns:minmax(170px,1fr) auto minmax(170px,1fr);align-items:center;gap:20px;margin:0 -28px 0;padding:0 28px;border-bottom:1px solid #ffffff10;background:#080a0f}
-.watch-search{grid-column:1;grid-row:1;display:flex;align-items:center;gap:9px;width:min(245px,100%);margin:0;padding:7px 0;border:0;border-radius:0;background:transparent;color:#929aa7}
-.watch-search input{font-size:10px}
 .watch-wordmark{grid-column:2;grid-row:1;font:900 13px Manrope;letter-spacing:3px;color:#f5f0e7;text-align:center}
 .watch-categories{grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center;gap:20px}
 .watch-categories button{font-size:10px;letter-spacing:.2px}
@@ -456,7 +454,6 @@
  .watch-rail>button{width:35px;height:35px}
  .watch-main{width:calc(100% - 48px);margin-left:48px;padding:0 12px 86px}
  .watch-topline{height:auto;min-height:58px;grid-template-columns:1fr auto;gap:5px 12px;margin:0 -12px 0;padding:9px 12px}
- .watch-search{grid-column:1;grid-row:1;width:100%;padding:5px 0}
  .watch-wordmark{grid-column:2;grid-row:1;font-size:11px}
  .watch-categories{grid-column:1/-1;grid-row:2;justify-self:start;gap:20px;padding:3px 0 2px}
  .watch-categories button{font-size:9px}
