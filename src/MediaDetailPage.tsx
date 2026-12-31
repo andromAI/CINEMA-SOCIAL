@@ -280,7 +280,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       {trailerSourceUrl
         ? <video key={trailerSourceUrl} controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={trailerSourceUrl}>Your browser does not support HTML video.</video>
         : selectedMediaSource && (selectedMediaSource.playbackUrl
-          ? <UfoHlsPlayer src={selectedMediaSource.playbackUrl} poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} title={selectedMediaSource.name || title + ' video'} />
+          ? <UfoHlsPlayer src={selectedMediaSource.playbackUrl} poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} title={selectedMediaSource.name || title + ' video'} description={details.overview || undefined} rating={details.vote_average || undefined} genres={details.genres?.map(genre => genre.name)} />
           : <div style={{position:'relative',width:'100%',aspectRatio:'16 / 9',overflow:'hidden',borderRadius:18,background:'#08090d'}}>
               <iframe title={selectedMediaSource.name || title + ' video'} src={selectedMediaSource.playerUrl} style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0}} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"/>
             </div>)}
