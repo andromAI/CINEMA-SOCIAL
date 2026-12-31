@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowUpRight, Bell, Bookmark, Film, Hash, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, Users } from 'lucide-react';
+import { ArrowUpRight, Bookmark, Film, Hash, Heart, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, Users } from 'lucide-react';
 import { supabase } from './supabase';
 
 const communities = [
