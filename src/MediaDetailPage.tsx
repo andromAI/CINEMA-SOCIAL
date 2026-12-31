@@ -30,6 +30,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [playbackSourceType, setPlaybackSourceType] = useState<'video' | 'embed'>('video');
   const [trailer, setTrailer] = useState<TrailerVideo | null>(null);
   const [trailerLoading, setTrailerLoading] = useState(true);
+  const [trailerSourceUrl, setTrailerSourceUrl] = useState('');
   const [externalRatings, setExternalRatings] = useState<ExternalRating[]>([]);
   const [body, setBody] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -134,11 +135,25 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   useEffect(() => {
     let active = true;
     setTrailer(null);
+    setTrailerSourceUrl('');
     setTrailerLoading(true);
-    getTrailers(item.id, mediaType)
-      .then(videos => { if (active) setTrailer(videos.find(video => video.official) || videos[0] || null); })
-      .catch(() => { if (active) setTrailer(null); })
-      .finally(() => { if (active) setTrailerLoading(false); });
+    const loadTrailer = async () => {
+      const [videos, direct] = await Promise.all([
+        getTrailers(item.id, mediaType).catch(() => [] as TrailerVideo[]),
+        supabase ? supabase.from('admin_trailer_links').select('url').eq('media_id', item.id).eq('media_type', mediaType).eq('is_published', true).maybeSingle() : Promise.resolve({ data: null, error: null })
+      ]);
+      if (!active) return;
+      const directUrl = direct.data?.url;
+      if (directUrl) {
+        try {
+          const parsed = new URL(directUrl);
+          if (parsed.protocol === 'https:' && /\\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) setTrailerSourceUrl(parsed.toString());
+        } catch { /* ignore invalid admin trailer URLs */ }
+      }
+      setTrailer(videos.find(video => video.official) || videos[0] || null);
+      setTrailerLoading(false);
+    };
+    void loadTrailer();
     return () => { active = false; };
   }, [item.id, mediaType]);
 
@@ -244,7 +259,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       <img className="media-hero-poster" src={imageUrl(details.poster_path) || fallback} alt={title}/>
     </div>
     {trailerLoading && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">OFFICIAL TRAILER · TMDB</span><h2>Loading trailer…</h2></div></section>}
-    {!trailerLoading && trailer && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">OFFICIAL TRAILER · TMDB</span><h2>{trailer.name || title + ' — Official Trailer'}</h2><p>Trailer provided by TMDB. Open it on YouTube to avoid embedded-player sign-in and anti-bot restrictions.</p></div><a href={'https://www.youtube.com/watch?v=' + encodeURIComponent(trailer.key)} target="_blank" rel="noopener noreferrer" className="trailer-external-link" style={{ display: 'block', position: 'relative', width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', borderRadius: 18, background: '#08090d', textDecoration: 'none' }}><img src={'https://img.youtube.com/vi/' + encodeURIComponent(trailer.key) + '/hqdefault.jpg'} alt={title + ' official trailer thumbnail'} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}/><span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'linear-gradient(0deg,rgba(0,0,0,.62),rgba(0,0,0,.08))' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '14px 22px', borderRadius: 999, color: '#111', background: '#d6b477', fontWeight: 750 }}><ExternalLink size={18}/>Watch on YouTube</span></span></a></section>}
+    {!trailerLoading && (trailerSourceUrl || trailer) && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">{trailerSourceUrl ? 'OFFICIAL TRAILER · MOVEAN PLAYER' : 'OFFICIAL TRAILER · TMDB'}</span><h2>{trailer?.name && trailer.name !== 'Trailer #1' ? trailer.name : title + ' — Official Trailer'}</h2><p>{trailerSourceUrl ? 'Direct trailer hosted by an authorized video provider.' : 'Trailer identified by TMDB. YouTube playback may be restricted by YouTube.'}</p></div>{trailerSourceUrl ? <video controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={trailerSourceUrl}>Your browser does not support HTML video.</video> : trailer && <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', borderRadius: 18, background: '#08090d' }}><iframe title={title + ' official trailer'} src={'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(trailer.key) + '?rel=0'} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/><a href={'https://www.youtube.com/watch?v=' + encodeURIComponent(trailer.key)} target="_blank" rel="noopener noreferrer" style={{display:'inline-flex',marginTop:12,alignItems:'center',gap:8,color:'#d6b477',fontWeight:700}}><ExternalLink size={16}/> Open trailer on YouTube</a></div>}</section>}
     {!trailerLoading && !trailer && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">TRAILER</span><h2>No trailer available</h2><p>TMDB has no YouTube trailer listed for this title.</p></div></section>}
     {playbackUrl && <section className="movean-title-player"><div><span className="eyebrow">AVAILABLE ON MOVEAN</span><h2>Watch this title</h2><p>{playbackSourceType === 'embed' ? 'Embedded video player.' : 'Uploaded and published by the MOVEAN team.'}</p></div>{playbackSourceType === 'embed' ? <div style={{position:'relative',width:'100%',aspectRatio:'16 / 9',overflow:'hidden',borderRadius:18,background:'#000'}}><iframe title={`${title} video player`} src={playbackUrl} style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0}} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy" /></div> : <video controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={playbackUrl}>Your browser does not support HTML video.</video>}</section>}
     {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Biography, career history and screen credits' : 'Studio history, company information and productions'}</p>
