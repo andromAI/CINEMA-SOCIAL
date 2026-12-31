@@ -79,6 +79,14 @@ export default function App() {
 
 
   useEffect(() => {
+    const savedLanguage = localStorage.getItem('movean-language') || 'en';
+    const savedTheme = localStorage.getItem('movean-theme') || 'obsidian';
+    document.documentElement.lang = savedLanguage;
+    document.documentElement.dir = savedLanguage === 'fa' ? 'rtl' : 'ltr';
+    document.documentElement.dataset.moveanTheme = savedTheme;
+  }, []);
+
+  useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
