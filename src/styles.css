@@ -727,3 +727,12 @@
  .movean-player-shell{animation:moveanPlayerReveal .65s cubic-bezier(.2,.75,.25,1) both}
  @keyframes moveanPlayerReveal{from{opacity:.65;transform:translateY(8px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}
 }
+
+/* Separate trailer presentation from the main title player. */
+.movean-trailer-basic-player,.movean-trailer-embed{display:block;width:100%;aspect-ratio:16/9;max-height:72vh;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;background:#030508;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.movean-trailer-basic-player{object-fit:contain}
+.movean-trailer-embed iframe,.movean-title-embed iframe{display:block;width:100%;height:100%;min-height:220px;border:0}
+.movean-title-embed{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid rgba(159,224,241,.2);border-radius:18px;background:#020406;box-shadow:0 22px 65px rgba(0,0,0,.4),0 0 35px rgba(63,176,208,.09)}
+.movean-player-info-close{position:absolute;z-index:9;top:clamp(15px,2.2vw,27px);right:clamp(15px,2.2vw,27px)}
+.movean-player-info-panel{top:clamp(62px,7vw,86px)}
+@media(max-width:600px){.movean-title-embed{border-radius:12px}.movean-player-info-close{top:12px;right:12px}}
