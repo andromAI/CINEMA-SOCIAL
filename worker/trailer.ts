@@ -52,7 +52,7 @@ export default {
     const type = url.searchParams.get("type");
     const idText = url.searchParams.get("id") || "";
     const id = Number(idText);
-    if ((type !== "movie" && type !== "tv") || !/^\\d+$/.test(idText) || !Number.isSafeInteger(id) || id <= 0) {
+    if ((type !== "movie" && type !== "tv") || !/^[0-9]+$/.test(idText) || !Number.isSafeInteger(id) || id <= 0) {
       return json({ error: "INVALID_MEDIA_ID", message: "Use type=movie|tv and a positive TMDB id." }, 400);
     }
     if (!env.TMDB_READ_ACCESS_TOKEN) {
