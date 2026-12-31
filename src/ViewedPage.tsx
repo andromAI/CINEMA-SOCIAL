@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Clock3, Trash2, Search, Film, CalendarClock, History, X } from 'lucide-react';
+import { Clock3, Trash2, Search, CalendarClock, History } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import type { MediaItem } from './types';
 import { supabase } from './supabase';
@@ -7,7 +7,6 @@ import { imageUrl } from './api';
 
 type ViewedRow = { id:string; media_id:number; media_type:'movie'|'tv'; title:string; poster_path:string|null; vote_average:number|null; release_date:string|null; overview:string|null; viewed_at:string };
 type Retention = '7'|'30'|'90'|'never';
-const titleOf=(item:MediaItem)=>item.title||item.name||'Untitled';
 const poster=(path:string|null)=>imageUrl(path,'w342')||'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500';
 
 export default function ViewedPage({user,onOpen}:{user:User;onOpen:(item:MediaItem)=>void}) {
