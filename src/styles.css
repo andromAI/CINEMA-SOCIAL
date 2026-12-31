@@ -961,3 +961,39 @@ body,.app-shell{background:#070707!important;color:#f4f4f4}
 .explore-trending-card>button small{font-size:9px;color:#888}
 @media(max-width:900px){.explore-social-layout{grid-template-columns:minmax(0,1fr) 270px;gap:16px}}
 @media(max-width:700px){.explore-social-page{padding-top:4px}.explore-social-top{align-items:center;padding:12px 0 17px}.explore-social-top h1{font-size:29px}.explore-social-top p{max-width:240px;font-size:11px;line-height:1.5}.explore-create-button{padding:9px 10px;font-size:10px}.explore-social-layout{display:block;padding-top:12px}.explore-social-main{max-width:none}.explore-social-rail{position:static;grid-template-columns:1fr;margin-top:18px}.explore-stories{gap:14px;margin-right:-14px;padding-right:14px}.explore-post-film{height:230px}.explore-social-tabs{gap:22px}.explore-post-actions{gap:16px}}
+
+
+/* MOVEAN live social network */
+.movean-social-live .explore-composer{align-items:flex-start;gap:12px}
+.movean-social-live .explore-composer textarea{flex:1;min-width:0;min-height:54px;resize:vertical;background:transparent;border:0;color:inherit;font:inherit;padding:12px 4px;outline:none}
+.movean-social-live .explore-composer-media{flex:none}
+.movean-social-live .explore-own-avatar img,.movean-social-live .explore-person-avatar img,.movean-social-live .explore-story-ring img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.movean-social-live .movean-social-media{margin:12px 0;border-radius:14px;overflow:hidden;background:#08090b;border:1px solid rgba(255,255,255,.08)}
+.movean-social-live .movean-social-media img,.movean-social-live .movean-social-media video{display:block;width:100%;max-height:620px;object-fit:contain;background:#050505}
+.movean-social-live .movean-upload-preview,.movean-social-live .movean-publish-row{display:flex;align-items:center;gap:12px;padding:12px 15px;margin:8px 0 14px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:rgba(255,255,255,.035);font-size:13px}
+.movean-social-live .movean-upload-preview span,.movean-social-live .movean-publish-row span{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--muted,#aaa)}
+.movean-social-live .movean-upload-preview button,.movean-social-live .movean-publish-row button{border:1px solid rgba(210,174,119,.4);border-radius:9px;padding:9px 13px;background:rgba(210,174,119,.12);color:inherit;cursor:pointer}
+.movean-social-live .movean-comments{padding:12px 14px;border-top:1px solid rgba(255,255,255,.08)}
+.movean-social-live .movean-comments-list{display:grid;gap:9px;max-height:240px;overflow:auto}
+.movean-social-live .movean-comments-list>div{display:flex;gap:9px;font-size:13px}
+.movean-social-live .movean-comments-list b{color:#d7b17e;white-space:nowrap}
+.movean-social-live .movean-comments-list span{overflow-wrap:anywhere;color:#ddd}
+.movean-social-live .movean-social-modal-backdrop{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:18px;backdrop-filter:blur(8px)}
+.movean-social-live .movean-social-modal{position:relative;width:min(100%,520px);max-height:90vh;overflow:auto;background:#151515;border:1px solid rgba(210,174,119,.25);border-radius:20px;padding:26px;display:grid;gap:13px;box-shadow:0 24px 80px #0009}
+.movean-social-live .movean-social-modal h2{margin:0 0 5px}
+.movean-social-live .movean-social-modal label{display:grid;gap:7px;color:#c7c7c7;font-size:13px}
+.movean-social-live .movean-social-modal input,.movean-social-live .movean-social-modal textarea{width:100%;box-sizing:border-box;border:1px solid #373737;border-radius:10px;background:#0d0d0d;color:#fff;padding:12px;font:inherit}
+.movean-social-live .movean-social-modal textarea{min-height:90px;resize:vertical}
+.movean-social-live .movean-modal-close{position:absolute;right:15px;top:15px;border:0;background:transparent;color:inherit;cursor:pointer}
+.movean-social-live .movean-story-viewer{position:fixed;inset:0;z-index:1300;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px}
+.movean-social-live .movean-story-viewer>img,.movean-social-live .movean-story-viewer>video{max-width:min(100%,460px);max-height:78vh;width:auto;height:auto;object-fit:contain;border-radius:16px}
+.movean-social-live .movean-story-top{position:absolute;top:24px;left:24px;right:70px;display:flex;gap:12px;align-items:center;justify-content:center;color:#fff}
+.movean-social-live .movean-story-top span{color:#aaa;font-size:12px}
+.movean-social-live .movean-story-close{position:absolute;right:22px;top:20px;border:0;background:#222;color:#fff;border-radius:50%;width:42px;height:42px;display:grid;place-items:center}
+.movean-social-live .movean-story-nav{position:absolute;bottom:30px;display:flex;gap:12px}
+.movean-social-live .movean-story-nav button{width:44px;height:44px;border-radius:50%;border:1px solid #444;background:#191919;color:#fff}
+.movean-social-live .movean-story-viewer>p{color:#fff;text-align:center}
+.movean-social-live .explore-story-ring{overflow:hidden}
+.movean-social-live .explore-suggest-person>div:nth-child(2){min-width:0}
+.movean-social-live .explore-suggest-person>div:nth-child(2) small{display:block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.movean-social-live .explore-social-layout{display:block}.movean-social-live .explore-social-rail{margin-top:18px}.movean-social-live .explore-composer{flex-wrap:wrap}.movean-social-live .explore-composer textarea{order:2;flex-basis:100%}.movean-social-live .movean-social-modal{padding:22px}.movean-social-live .movean-upload-preview{flex-wrap:wrap}}
