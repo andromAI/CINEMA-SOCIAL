@@ -122,13 +122,20 @@ export default function SocialNetworkPage({ user, onNotice, onOpenProfile }: { u
     const body=(commentDraft[postId]||'').trim();if(!supabase||!body)return;const {error}=await supabase.from('social_post_comments').insert({post_id:postId,user_id:user.id,body});if(error){onNotice(error.message);return;}setCommentDraft(old=>({...old,[postId]:''}));await loadComments(postId);setPosts(old=>old.map(x=>x.id===postId?{...x,comments:x.comments+1}:x));
   };
   const saveProfile=async()=>{
-    if(!supabase||!profile)return;setBusy('profile');const username=editUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
-    if(username.length<3){setBusy('');onNotice('Username must contain at least 3 letters or numbers.');return;}
-    let avatarUrl=profile.avatar_url,coverUrl=profile.cover_url;
-    if(avatarFile){const uploaded=await upload(avatarFile,'posts');avatarUrl=uploaded.url;}
-    if(coverFile){const uploaded=await upload(coverFile,'posts');coverUrl=uploaded.url;}
-    const update={display_name:editName.trim()||'Cinema member',username,bio:editBio.trim(),location:editLocation.trim(),website:editWebsite.trim(),favorite_genres:editGenres.split(',').map(x=>x.trim()).filter(Boolean).slice(0,12),avatar_url:avatarUrl,cover_url:coverUrl,updated_at:new Date().toISOString()};
-    const {error}=await supabase.from('social_profiles').update(update).eq('id',user.id);setBusy('');if(error){onNotice(error.code==='23505'?'That username is already taken.':error.message);return;}setEditing(false);setAvatarFile(null);setCoverFile(null);await load();onNotice('Profile saved.');
+    if(!supabase||!profile)return;
+    const username=editUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+    if(username.length<3){onNotice('Username must contain at least 3 letters or numbers.');return;}
+    setBusy('profile');
+    try{
+      let avatarUrl=profile.avatar_url,coverUrl=profile.cover_url;
+      if(avatarFile){const uploaded=await upload(avatarFile,'posts');avatarUrl=uploaded.url;}
+      if(coverFile){const uploaded=await upload(coverFile,'posts');coverUrl=uploaded.url;}
+      const update={display_name:editName.trim()||'Cinema member',username,bio:editBio.trim(),location:editLocation.trim(),website:editWebsite.trim(),favorite_genres:editGenres.split(',').map(x=>x.trim()).filter(Boolean).slice(0,12),avatar_url:avatarUrl,cover_url:coverUrl,updated_at:new Date().toISOString()};
+      const {error}=await supabase.from('social_profiles').update(update).eq('id',user.id);
+      if(error)throw error;
+      setEditing(false);setAvatarFile(null);setCoverFile(null);await load();onNotice('Profile saved.');
+    }catch(e){onNotice(e instanceof Error&&'code' in e&&(e as any).code==='23505'?'That username is already taken.':e instanceof Error?e.message:'Profile could not be saved.');}
+    finally{setBusy('');}
   };
   const visiblePosts=posts.filter(p=>tab==='Following'?following.includes(p.user_id):tab==='Friends'?following.includes(p.user_id):true);
   const sortedPosts=tab==='Trending'?[...visiblePosts].sort((a,b)=>b.likes-a.likes):visiblePosts;
