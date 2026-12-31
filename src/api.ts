@@ -156,3 +156,22 @@ export async function getPicks(type: MediaType, query: string): Promise<MediaIte
   const data = await tmdb<{ results: MediaItem[] }>(`/discover/${type}?language=en-US&include_adult=false&sort_by=popularity.desc&vote_count.gte=100&${query}`);
   return data.results.map(item => ({ ...item, media_type: type }));
 }
+
+
+export type TrailerVideo = {
+  id: string;
+  key: string;
+  name: string;
+  site: string;
+  type: string;
+  official: boolean;
+  published_at?: string;
+};
+
+export async function getTrailers(id: number, type: MediaType): Promise<TrailerVideo[]> {
+  const data = await tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos?language=en-US`);
+  return data.results
+    .filter(video => video.site === 'YouTube' && video.type === 'Trailer' && Boolean(video.key))
+    .sort((a, b) => Number(b.official) - Number(a.official) ||
+      (b.published_at || '').localeCompare(a.published_at || ''));
+}
