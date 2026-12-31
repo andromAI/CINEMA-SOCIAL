@@ -43,7 +43,7 @@ export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
           try { validUrl = /^https?:$/.test(new URL(entry.url).protocol); } catch { return; }
           if (!validUrl) return;
           const isEmbed = entry.source_type === 'embed';
-          if (isEmbed || /\\.mp4(?:$|[?#])/i.test(entry.url)) keys.add(entry.media_type + '-' + entry.media_id);
+          if (isEmbed || /\.mp4(?:$|[?#])/i.test(entry.url)) keys.add(entry.media_type + '-' + entry.media_id);
         });
         setVideoKeys(keys);
       }
