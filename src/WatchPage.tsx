@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bookmark, Clapperboard, Heart, Home, Play, Star, Trophy, X } from 'lucide-react';
 import type { MediaItem } from './types';
-import { getTrailers, imageUrl } from './api';
+import { getDetails, getTrailers, imageUrl } from './api';
 import { supabase } from './supabase';
 
 type Tab = 'trending' | 'popular' | 'recent' | 'ranking';
@@ -17,6 +17,7 @@ export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
   const [trailerUrl, setTrailerUrl] = useState('');
   const [trailerBusy, setTrailerBusy] = useState(false);
   const [videoKeys, setVideoKeys] = useState<Set<string>>(new Set());
+  const [uploadedTitles, setUploadedTitles] = useState<MediaItem[]>([]);
   const [videosLoading, setVideosLoading] = useState(true);
   const [videosError, setVideosError] = useState(false);
   useEffect(() => {
@@ -29,40 +30,55 @@ export default function WatchPage({ trending, nowPlaying, onOpen }: Props) {
         return;
       }
       const { data, error } = await supabase.from('admin_media_links')
-        .select('media_id,media_type,url,source_type')
-        .eq('is_featured', true);
+        .select('media_id,media_type,title,url,source_type,poster_url')
+        .eq('is_featured', true)
+        .order('created_at', { ascending: false });
       if (!active) return;
       if (error) {
         setVideoKeys(new Set());
         setVideosError(true);
       } else {
-        const keys = new Set<string>();
-        (data || []).forEach((entry: { media_id: number; media_type: string; url: string | null; source_type?: string | null }) => {
-          if (!entry.url) return;
-          let validUrl = false;
-          try { validUrl = /^https?:$/.test(new URL(entry.url).protocol); } catch { return; }
-          if (!validUrl) return;
-          const isEmbed = entry.source_type === 'embed';
-          if (isEmbed || /\.mp4(?:$|[?#])/i.test(entry.url)) keys.add(entry.media_type + '-' + entry.media_id);
+        const playable = (data || []).filter((entry: { media_id: number; media_type: string; url: string | null; source_type?: string | null }) => {
+          if (!entry.url) return false;
+          try {
+            const parsed = new URL(entry.url);
+            if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+          } catch { return false; }
+          return entry.source_type === 'embed' || /\.mp4(?:$|[?#])/i.test(entry.url);
         });
+        const keys = new Set(playable.map((entry: {media_id:number;media_type:string}) => entry.media_type + '-' + entry.media_id));
         setVideoKeys(keys);
+        const records = await Promise.all(playable.map(async (entry: {media_id:number;media_type:'movie'|'tv';title:string;poster_url:string|null}) => {
+          try {
+            const details = await getDetails(entry.media_id, entry.media_type);
+            return { ...details, media_type: entry.media_type };
+          } catch {
+            return { id: entry.media_id, title: entry.title, poster_path: entry.poster_url, media_type: entry.media_type, vote_average: 0 } as MediaItem;
+          }
+        }));
+        if (active) setUploadedTitles(records);
       }
-      setVideosLoading(false);
+      if (active) setVideosLoading(false);
     };
     void loadPlayableTitles();
     return () => { active = false; };
   }, []);
   const source = useMemo(() => {
-    const merged = [...trending, ...nowPlaying];
-    return merged.filter((item, index) => merged.findIndex(other => other.id === item.id && other.media_type === item.media_type) === index);
-  }, [trending, nowPlaying]);
-  const videoSource = source.filter(item => videoKeys.has((item.media_type || 'movie') + '-' + item.id));
+    const merged = [...uploadedTitles, ...trending, ...nowPlaying];
+    const unique = new Map<string, MediaItem>();
+    merged.forEach(item => {
+      const key = (item.media_type || 'movie') + '-' + item.id;
+      if (!unique.has(key)) unique.set(key, item);
+    });
+    return [...unique.values()].filter(item => videoKeys.has((item.media_type || 'movie') + '-' + item.id));
+  }, [uploadedTitles, trending, nowPlaying, videoKeys]);
+  const videoSource = source;
   const filtered = videoSource.filter(item => (category === 'all' || (category === 'animation' ? ((item as MediaItem & {genre_ids?: number[]}).genre_ids || []).includes(16) : item.media_type === category)));
   const sorted = useMemo(() => {
     const list = [...filtered];
     if (tab === 'ranking') return list.sort((a,b) => (b.vote_average || 0) - (a.vote_average || 0));
     if (tab === 'recent') return list.sort((a,b) => dateOf(b).localeCompare(dateOf(a)));
-    if (tab === 'popular') return list;
+    if (tab === 'popular') return list.sort((a,b) => ((b as MediaItem & {popularity?:number}).popularity || 0) - ((a as MediaItem & {popularity?:number}).popularity || 0));
     return list;
   }, [filtered, tab]);
   const hero = sorted[heroIndex] || sorted[0];
