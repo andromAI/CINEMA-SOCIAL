@@ -39,22 +39,27 @@ export default function AccountSettings({ user, displayName, onDisplayName, onCl
       onNotice('Could not save account details. Check the profiles table.');
       return;
     }
-    const { data: social } = await supabase.from('social_profiles').select('id').eq('id', user.id).maybeSingle();
-    if (social) {
-      const { error: socialError } = await supabase.from('social_profiles').update({
-        display_name: cleanName, bio: bio.trim(), location: location.trim(), website: website.trim(),
-        favorite_genres: genres.split(',').map(value => value.trim()).filter(Boolean).slice(0, 12),
-        updated_at: new Date().toISOString(),
-      }).eq('id', user.id);
-      if (socialError) {
-        setBusy(false);
-        onNotice('Account name saved, but social profile details could not be saved.');
-        return;
-      }
+    const { data: social } = await supabase.from('social_profiles').select('id,username').eq('id', user.id).maybeSingle();
+    const profileValues = {
+      display_name: cleanName, bio: bio.trim(), location: location.trim(), website: website.trim(),
+      favorite_genres: genres.split(',').map(value => value.trim()).filter(Boolean).slice(0, 12),
+      updated_at: new Date().toISOString(),
+    };
+    const socialResult = social
+      ? await supabase.from('social_profiles').update(profileValues).eq('id', user.id)
+      : await supabase.from('social_profiles').insert({
+          id: user.id,
+          username: (user.email?.split('@')[0] || 'cinema_member').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16) + '_' + user.id.slice(0, 6),
+          ...profileValues,
+        });
+    if (socialResult.error) {
+      setBusy(false);
+      onNotice('Account name saved, but community profile details could not be saved.');
+      return;
     }
     onDisplayName(cleanName);
     setBusy(false);
-    onNotice(social ? 'Account and profile settings saved.' : 'Account name saved. Open Explore once to create your social profile, then save the bio and other details.');
+    onNotice('Account and profile settings saved.');
   };
 
   const saveLanguage = (value: string) => {
