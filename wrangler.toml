@@ -1,0 +1,9 @@
+name = "movean-trailer"
+main = "worker/trailer.ts"
+compatibility_date = "2026-12-31"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
