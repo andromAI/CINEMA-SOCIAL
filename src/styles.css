@@ -541,3 +541,44 @@
  .watch-hero-dots{display:none}
 }
 
+
+
+/* Final override: make the primary navigation drawer usable on Watch */
+.watch-mode.watch-sidebar-open .sidebar{
+  display:flex!important;
+  position:fixed!important;
+  z-index:1000!important;
+  top:0!important;
+  bottom:0!important;
+  left:0!important;
+  width:min(290px,84vw)!important;
+  height:100dvh!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  background:#0d1119!important;
+  transform:translateX(0)!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+.watch-mode.watch-sidebar-open .mobile-menu-backdrop{
+  display:block!important;
+  position:fixed!important;
+  z-index:999!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100dvh!important;
+  border:0!important;
+  background:rgba(0,0,0,.62)!important;
+}
+.watch-mode .main-content>.topbar .mobile-menu-toggle{
+  display:flex!important;
+  position:relative!important;
+  z-index:1001!important;
+  pointer-events:auto!important;
+}
+@media(min-width:601px){
+  .watch-mode.watch-sidebar-open .sidebar{width:290px!important}
+}
