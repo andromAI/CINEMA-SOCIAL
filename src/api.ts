@@ -169,9 +169,11 @@ export type TrailerVideo = {
 };
 
 export async function getTrailers(id: number, type: MediaType): Promise<TrailerVideo[]> {
-  const data = await tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos?language=en-US`);
-  return data.results
-    .filter(video => video.site === 'YouTube' && video.type === 'Trailer' && Boolean(video.key))
-    .sort((a, b) => Number(b.official) - Number(a.official) ||
-      (b.published_at || '').localeCompare(a.published_at || ''));
+  const requests = await Promise.all([
+    tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos?language=en-US`),
+    tmdb<{ results: TrailerVideo[] }>(`/${type}/${id}/videos`),
+  ]);
+  const unique = new Map<string, TrailerVideo>();
+  requests.flatMap(result => result.results).filter(video => video.site === 'YouTube' && video.type === 'Trailer' && Boolean(video.key)).forEach(video => unique.set(video.key, video));
+  return [...unique.values()].sort((x, y) => Number(y.official) - Number(x.official) || Number(/official/i.test(y.name)) - Number(/official/i.test(x.name)) || (y.published_at || '').localeCompare(x.published_at || ''));
 }
