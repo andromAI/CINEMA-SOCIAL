@@ -23,6 +23,8 @@ const isoDate = (year: number, month: number, day: number) => [year, String(mont
 export default function CinemaCalendar({ onOpen }: Props) {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
+  const [yearInput, setYearInput] = useState(String(now.getFullYear()));
+  const [retryKey, setRetryKey] = useState(0);
   const [month, setMonth] = useState(now.getMonth());
   const [type, setType] = useState<CalendarType>('all');
   const [region, setRegion] = useState('US');
@@ -33,6 +35,10 @@ export default function CinemaCalendar({ onOpen }: Props) {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    setYearInput(String(year));
+  }, [year]);
+
+  useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError('');
@@ -41,7 +47,7 @@ export default function CinemaCalendar({ onOpen }: Props) {
       .catch(reason => { if (!cancelled) { setData(null); setError(explainTmdbError(reason)); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [year, month, type, region, page]);
+  }, [year, month, type, region, page, retryKey]);
 
   const days = useMemo(() => {
     const firstDay = new Date(year, month, 1).getDay();
@@ -91,7 +97,7 @@ export default function CinemaCalendar({ onOpen }: Props) {
     <div className="cinema-calendar-toolbar">
       <div className="cinema-calendar-period">
         <button className="cinema-calendar-arrow" aria-label="Previous month" onClick={() => shiftMonth(-1)}><ChevronLeft size={18}/></button>
-        <label><span>YEAR</span><input aria-label="Select year" type="number" min="1874" max="2100" value={year} onChange={event => { const value = Number(event.target.value); if (event.target.value.length === 4 && value >= 1874 && value <= 2100) changeYear(value); }}/></label>
+        <label><span>YEAR</span><input aria-label="Select year" type="number" min="1874" max="2100" value={yearInput} onChange={event => { const raw = event.target.value; setYearInput(raw); if (raw.length === 4) { const value = Number(raw); if (value >= 1874 && value <= 2100) changeYear(value); } }} onBlur={() => { const value = Number(yearInput); if (!Number.isInteger(value) || value < 1874 || value > 2100) setYearInput(String(year)); else if (value !== year) changeYear(value); }}/></label>
         <label><span>MONTH</span><select aria-label="Select month" value={month} onChange={event => { setMonth(Number(event.target.value)); setSelectedDate(isoDate(year, Number(event.target.value), 1)); setPage(1); }}>{MONTHS.map((name,index)=><option key={name} value={index}>{name}</option>)}</select></label>
         <button className="cinema-calendar-arrow" aria-label="Next month" onClick={() => shiftMonth(1)}><ChevronRight size={18}/></button>
       </div>
@@ -122,7 +128,7 @@ export default function CinemaCalendar({ onOpen }: Props) {
 
       <aside className="cinema-calendar-day-panel">
         <div className="cinema-calendar-day-head"><span className="eyebrow">SELECTED DATE</span><h2>{formatDate(selectedDate)}</h2><p>{selectedItems.length} titles on this loaded results page</p></div>
-        {loading ? <div className="cinema-calendar-loading"><LoaderCircle size={20}/> Loading release archive…</div> : error ? <div className="cinema-calendar-error"><b>Calendar could not load</b><p>{error}</p><button onClick={() => setPage(value=>value)}>Retry</button></div> : selectedItems.length ? <div className="cinema-calendar-releases">
+        {loading ? <div className="cinema-calendar-loading"><LoaderCircle size={20}/> Loading release archive…</div> : error ? <div className="cinema-calendar-error"><b>Calendar could not load</b><p>{error}</p><button onClick={() => setRetryKey(value=>value+1)}>Retry</button></div> : selectedItems.length ? <div className="cinema-calendar-releases">
           {selectedItems.map(item=><button className="cinema-calendar-release" key={item.media_type+'-'+item.id} onClick={()=>onOpen(item)}>
             <span className="cinema-calendar-poster">{item.poster_path?<TmdbImage src={imageUrl(item.poster_path,'w185')} alt={titleOf(item)} loading="lazy"/>:<Film size={19}/>}</span>
             <span className="cinema-calendar-release-copy"><small>{item.media_type==='tv'?'SERIES PREMIERE':'FILM RELEASE'} · {dateOf(item)}</small><b>{titleOf(item)}</b><span>{item.vote_average ? '★ '+item.vote_average.toFixed(1) : 'Rating unavailable'}</span></span>
