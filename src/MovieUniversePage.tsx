@@ -63,7 +63,8 @@ const graphNodes = [
 ];
 const graphEdges = [['shield','cap'],['cap','tony'],['tony','avengers'],['avengers','thor'],['thor','guardians'],['avengers','wanda'],['wanda','strange'],['tony','spider'],['strange','guardians'],['cap','spider'],['tony','wanda']];
 const phases = [1,2,3,4];
-const HobbitIds = { first:  49051, second: 57158, third: 122917 };\nconst universeOptions = [
+const HobbitIds = { first:  49051, second: 57158, third: 122917 };
+const universeOptions = [
  {id:'marvel',label:'Marvel',title:'MCU Universe',description:'Explore the Marvel Cinematic Universe through its story timeline, character connections and essential milestones.',titles:[]},
  {id:'dc',label:'DC',title:'DC Universe',description:'Explore the worlds and stories of DC films.',titles:[['Man of Steel',49521,'movie'],['Batman v Superman: Dawn of Justice',209112,'movie'],['Wonder Woman',297762,'movie'],['Aquaman',297802,'movie'],['The Batman',414906,'movie'],['The Suicide Squad',436969,'movie']]},
  {id:'star-wars',label:'Star Wars',title:'Star Wars Universe',description:'Travel through the Skywalker saga and the wider Star Wars galaxy.',titles:[['Star Wars',11,'movie'],['The Empire Strikes Back',1891,'movie'],['Return of the Jedi',1892,'movie'],['The Force Awakens',140607,'movie'],['The Last Jedi',181808,'movie'],['The Rise of Skywalker',181812,'movie']]},
@@ -74,7 +75,10 @@ const HobbitIds = { first:  49051, second: 57158, third: 122917 };\nconst univer
 const labelOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 
 export default function MovieUniversePage({watchlist,onOpen,onSave}:Props) {
- const [mode,setMode]=useState<'all'|'recommendations'>('all');\n const [selectedUniverse,setSelectedUniverse]=useState('marvel');\n const [universeItems,setUniverseItems]=useState<MediaItem[]>([]);\n const [universeLoading,setUniverseLoading]=useState(false);
+ const [mode,setMode]=useState<'all'|'recommendations'>('all');
+ const [selectedUniverse,setSelectedUniverse]=useState('marvel');
+ const [universeItems,setUniverseItems]=useState<MediaItem[]>([]);
+ const [universeLoading,setUniverseLoading]=useState(false);
  const [phase,setPhase]=useState('all');
  const [recommendations,setRecommendations]=useState<MediaItem[]>([]);
  const [loading,setLoading]=useState(false);
