@@ -84,7 +84,7 @@ export default function CinemaCalendar({ onOpen }: Props) {
       .catch(reason => { if (!cancelled) { setSelectedItems([]); setSelectedError(explainTmdbError(reason)); } })
       .finally(() => { if (!cancelled) setSelectedLoading(false); });
     return () => { cancelled = true; };
-  }, [selectedDate, type, region]);
+  }, [selectedDate, type, region, retryKey]);
   useEffect(() => {
     const query = searchQuery.trim();
     if (query.length < 2) {
@@ -160,7 +160,7 @@ export default function CinemaCalendar({ onOpen }: Props) {
 
     <div className="cinema-calendar-layout">
       <div className="cinema-calendar-month-panel">
-        <div className="cinema-calendar-month-heading"><div><span className="eyebrow">RELEASE SCHEDULE</span><h2>{MONTHS[month]} <em>{year}</em></h2></div><span className="cinema-calendar-total">{loading ? 'SYNCING…' : (data?.total_results ?? 0).toLocaleString() + ' TITLES'}</span></div>
+        <div className="cinema-calendar-month-heading"><div><span className="eyebrow">RELEASE SCHEDULE</span><h2>{MONTHS[month]} <em>{year}</em></h2></div><span className="cinema-calendar-total">{loading ? 'SYNCING…' : (data?.total_results ?? 0).toLocaleString() + ' TITLES'}{error ? ' · LOAD ERROR' : ''}</span></div>
         <div className="cinema-calendar-weekdays">{WEEKDAYS.map(day=><span key={day}>{day}</span>)}</div>
         <div className="cinema-calendar-grid">
           {days.map((day,index) => {
