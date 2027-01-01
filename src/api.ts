@@ -200,15 +200,24 @@ export type MoveanMediaSearchResult = {
 const MEDIA_WORKER_URL = ((import.meta.env.VITE_MEDIA_WORKER_URL as string | undefined)?.trim() || 'https://ovean-trailer.shabestaniarmia6.workers.dev').replace(/\/$/, '');
 
 async function mediaWorker<T>(path: string, token?: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(new URL(path, MEDIA_WORKER_URL).toString(), {
-    ...init,
-    signal: init.signal || AbortSignal.timeout(8500),
-    headers: {
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.headers || {}),
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(new URL(path, MEDIA_WORKER_URL).toString(), {
+      ...init,
+      signal: init.signal || AbortSignal.timeout(16000),
+      headers: {
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers || {}),
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error || 'Unknown network error');
+    if (/abort|timeout/i.test(message)) {
+      throw new Error('MEDIA_WORKER_TIMEOUT: The media library took too long to respond. The upload has not been declared missing; retry the lookup.');
+    }
+    throw new Error('MEDIA_WORKER_NETWORK_ERROR: ' + message);
+  }
   const data = await response.json().catch(() => ({})) as any;
   if (!response.ok) {
     const details = data.details;
