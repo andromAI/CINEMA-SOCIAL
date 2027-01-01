@@ -201,7 +201,7 @@ export default function App() {
     { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound }, { label: 'Help' as Page, icon: BookOpen }, { label: 'Support' as Page, icon: LifeBuoy }, ...(isAdmin ? [{ label: 'Admin' as Page, icon: Shield }] : []),
   ];
   const requireUser = (page: Page) => {
-    if (page === 'Home' || page === 'People & Studios') { setActive(page); setQuery(''); setMobileMenuOpen(false); return; }
+    if (page === 'Home' || page === 'People & Studios' || page === 'Help' || page === 'Support') { setActive(page); setQuery(''); setMobileMenuOpen(false); return; }
     if (!user) { setNotice('برای ورود به این بخش ابتدا ثبت‌نام یا وارد حساب شو.'); setAuthOpen(true); return; }
     setActive(page); setQuery(''); setMobileMenuOpen(false);
   };
