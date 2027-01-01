@@ -101,6 +101,26 @@ export async function discoverCatalog(filters: CatalogFilters): Promise<CatalogR
   return { ...data, results: data.results.map(item => ({ ...item, media_type: mediaType })) };
 }
 
+export type YoutubeTrailer = { key: string; name: string; official: boolean; type: string };
+
+export async function getYoutubeTrailer(id: number, type: MediaType): Promise<YoutubeTrailer | null> {
+  const data = await tmdb<{ results?: Array<{ key?: string; name?: string; site?: string; type?: string; official?: boolean }> }>(`/${type}/${id}/videos?language=en-US`);
+  const videos = (data.results || []).filter(video =>
+    video.site === 'YouTube' && Boolean(video.key) && /trailer|teaser/i.test(video.type || '')
+  );
+  videos.sort((a, b) =>
+    Number(Boolean(b.official)) - Number(Boolean(a.official)) ||
+    Number(/trailer/i.test(b.type || '')) - Number(/trailer/i.test(a.type || ''))
+  );
+  const selected = videos[0];
+  return selected?.key ? {
+    key: selected.key,
+    name: selected.name || 'Official trailer',
+    official: Boolean(selected.official),
+    type: selected.type || 'Trailer',
+  } : null;
+}
+
 export async function getDetails(id: number, type: MediaType) {
   return tmdb<MediaItem & { genres?: { id: number; name: string }[]; runtime?: number; number_of_seasons?: number; number_of_episodes?: number; status?: string; tagline?: string; homepage?: string; external_ids?: { imdb_id?: string | null }; production_companies?: { id: number; name: string; logo_path: string | null; origin_country: string }[]; credits?: { cast?: { id: number; name: string; character?: string; profile_path: string | null }[]; crew?: { id: number; name: string; job?: string; department?: string; profile_path: string | null }[] } }>(`/${type}/${id}?append_to_response=credits,external_ids&language=en-US`);
 }
