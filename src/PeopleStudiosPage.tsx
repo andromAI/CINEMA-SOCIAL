@@ -49,9 +49,21 @@ export default function PeopleStudiosPage({ onOpenMedia }: { onOpenMedia: (item:
   useEffect(() => {
     let live = true;
     setDirectoryLoading(true);
-    Promise.all([getFeaturedPeople(), getFeaturedCompanies()])
-      .then(([p, c]) => { if (live) { setPeople(p); setCompanies(c); } })
-      .catch(() => { if (live) setDirectoryError('Could not load the directory. Check the TMDB API connection and try again.'); })
+    Promise.allSettled([getFeaturedPeople(), getFeaturedCompanies()])
+      .then(([peopleResult, companiesResult]) => {
+        if (!live) return;
+        if (peopleResult.status === 'fulfilled') setPeople(peopleResult.value);
+        if (companiesResult.status === 'fulfilled') setCompanies(companiesResult.value);
+        const failed = [peopleResult, companiesResult].filter(result => result.status === 'rejected');
+        if (failed.length) {
+          const reason = failed.find(result => result.status === 'rejected') as PromiseRejectedResult;
+          const message = String(reason.reason?.message || reason.reason || '');
+          if (message.includes('TMDB_KEY_MISSING')) setDirectoryError('TMDB access token is missing. Add VITE_TMDB_API_KEY to the build environment and rebuild MOVEAN.');
+          else if (message.includes('TMDB_401')) setDirectoryError('TMDB rejected the access token (401). Check that VITE_TMDB_API_KEY is a valid TMDB API Read Access Token.');
+          else if (message.includes('TMDB_403')) setDirectoryError('TMDB denied this request (403). Check the TMDB token permissions and API access.');
+          else setDirectoryError('TMDB could not load all directory data. Check the API token, network request and browser console.');
+        }
+      })
       .finally(() => { if (live) setDirectoryLoading(false); });
     return () => { live = false; };
   }, []);
