@@ -1,7 +1,6 @@
 import type { MediaItem, MediaType } from './types';
 
 const TMDB_PROXY = 'https://ovean-trailer.shabestaniarmia6.workers.dev/api/tmdb';
-const TMDB_IMAGE_PROXY = 'https://ovean-trailer.shabestaniarmia6.workers.dev/api/tmdb-image';
 
 export const imageUrl = (path: string | null | undefined, size = 'w500') =>
   path ? 'https://image.tmdb.org/t/p/' + encodeURIComponent(size) + path : '';
