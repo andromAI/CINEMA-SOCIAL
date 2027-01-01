@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownUp, ArrowRight, Building2, Check, Clapperboard, Film, LoaderCircle, Network, Search, Sparkles, Star, UserRound, Users, X } from 'lucide-react';
-import { getCompanyCredits, getCompanyProfile, getDetails, getFeaturedCompanies, getFeaturedPeople, getPersonCredits, getPersonProfile, imageUrl, searchCompanies, searchPeople, type CompanyProfile, type PersonCredit, type PersonProfile } from './api';
+import { getCompanyCredits, getCompanyProfile, getDetails, getFeaturedCompanies, getFeaturedPeople, getPersonCredits, getPersonProfile, imageUrl, explainTmdbError, searchCompanies, searchPeople, type CompanyProfile, type PersonCredit, type PersonProfile } from './api';
 import type { MediaItem } from './types';
 import ProfileView from './ProfileView';
 
