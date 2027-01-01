@@ -2,7 +2,7 @@ import MoodHome from './MoodHome';
 import AdminPanel from './AdminPanel';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, Bot, Clapperboard, Compass, Film, Home, MessageCircle, Plus, Search, Sparkles, Star, Users, X, LogOut, UserRound, Shield, BookOpen, LifeBuoy } from 'lucide-react';
+import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, Bot, Clapperboard, Compass, Film, Home, MessageCircle, Plus, Search, Sparkles, Users, X, LogOut, UserRound, Shield, BookOpen, LifeBuoy } from 'lucide-react';
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
 import PeopleStudiosPage from './PeopleStudiosPage';
