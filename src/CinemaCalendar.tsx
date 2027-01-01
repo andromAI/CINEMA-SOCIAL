@@ -150,7 +150,7 @@ export default function CinemaCalendar({ onOpen }: Props) {
       {searchError && <div className="cinema-calendar-search-status error">{searchError}</div>}
       {!searchLoading && searchQuery.trim().length >= 2 && !searchError && searchResults.length === 0 && <div className="cinema-calendar-search-status">No matching titles found.</div>}
       {searchResults.length > 0 && <div className="cinema-calendar-search-results">
-        {searchResults.map(item => <button key={item.media_type + '-' + item.id} onClick={() => { const releaseDate = dateOf(item); if (releaseDate) { const parsed = new Date(releaseDate + 'T12:00:00'); setYear(parsed.getFullYear()); setMonth(parsed.getMonth()); setSelectedDate(releaseDate); setPage(1); } else { setSelectedError('No release date is available for this title.'); } }}>
+        {searchResults.map(item => <button key={item.media_type + '-' + item.id} onClick={() => { const releaseDate = dateOf(item); if (releaseDate) { const parsed = new Date(releaseDate + 'T12:00:00'); setYear(parsed.getFullYear()); setMonth(parsed.getMonth()); setSelectedDate(releaseDate); setSelectedError(''); setPage(1); } else { setSelectedError('No release date is available for this title.'); } }}>
           <span className="cinema-calendar-search-poster">{item.poster_path ? <TmdbImage src={imageUrl(item.poster_path,'w92')} alt={titleOf(item)} loading="lazy"/> : <Film size={17}/>}</span>
           <span><b>{titleOf(item)}</b><small>{item.media_type === 'tv' ? 'TV series' : 'Movie'} · {dateOf(item) ? formatDate(dateOf(item)) : 'Release date not listed'}</small></span>
           <ChevronRight size={15}/>
