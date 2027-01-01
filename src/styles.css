@@ -1198,3 +1198,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .tmdb-home-diagnostic>b{font-size:12px;letter-spacing:.04em}
 .tmdb-home-diagnostic>p{margin:8px 0 12px;color:#d8c5c5;font-size:11px;line-height:1.7}
 .tmdb-home-diagnostic>button{border:1px solid rgba(214,167,108,.38);border-radius:8px;padding:8px 12px;background:#d6a76c16;color:#e2bd8b;font-size:10px;font-weight:700}
+
+
+.pv-grid article>button:first-child>img,.pv-grid article>button:first-child>.pv-poster-fallback{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:#171d27}
+.pv-list article>button:first-child>img,.pv-list article>button:first-child>.pv-poster-fallback{width:66px;min-width:66px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:#171d27}
+.pv-poster-fallback{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#9aa3b2;border:1px solid rgba(255,255,255,.09)}
+.pv-poster-fallback small{font-size:8px;letter-spacing:.08em;text-align:center;line-height:1.4}
