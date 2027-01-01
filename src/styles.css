@@ -1331,3 +1331,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .mcu-other-universe{margin-top:20px;padding:20px;border:1px solid #2b303a;border-radius:14px;background:linear-gradient(145deg,#141923,#10131a)}
 .mcu-other-universe .section-heading{margin-bottom:18px}
 @media(max-width:650px){.sidebar-nav-groups{gap:5px}.sidebar-group-toggle{padding:9px}.mcu-other-universe{padding:13px}.mcu-universe-picker{overflow-x:auto;flex-wrap:nowrap;width:100%;padding-bottom:4px}.mcu-universe-picker button{flex:none}}
+
+
+/* Keep grouped navigation readable inside the mobile drawer */
+@media(max-width:850px){
+  .sidebar .sidebar-nav-groups{display:flex;align-items:stretch;width:100%;margin-top:9px}
+  .sidebar .sidebar-nav-group{width:100%}
+  .sidebar .sidebar-group-toggle{display:flex;width:100%;min-height:37px}
+  .sidebar .sidebar-group-items{display:grid;width:100%}
+  .sidebar .sidebar-group-items .nav-item{display:flex;justify-content:flex-start;align-items:center;gap:11px;width:100%;padding:10px 11px}
+  .sidebar .sidebar-group-items .nav-item span{display:inline!important;white-space:normal}
+  .sidebar .sidebar-group-items .nav-item svg{flex:none}
+}
+@media(max-width:600px){
+  .sidebar.sidebar-open .sidebar-nav-groups{display:flex}
+  .sidebar.sidebar-open .sidebar-group-toggle{font-size:10px}
+  .sidebar.sidebar-open .sidebar-group-items .nav-item{padding:11px 12px}
+  .sidebar.sidebar-open .sidebar-group-items .nav-item span{font-size:11px}
+  .sidebar.sidebar-open .side-label{display:block}
+}
