@@ -1173,3 +1173,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:900px){.help-content-grid,.support-layout{grid-template-columns:1fr}.help-side-card{position:static}.help-hero{padding:30px 25px}}
 @media(max-width:600px){.help-hero{margin-top:17px;padding:25px 20px;border-radius:15px}.help-hero h1{font-size:29px}.help-mode-switch{display:grid;grid-template-columns:1fr 1fr}.help-mode-switch button{justify-content:center;padding:11px 7px;font-size:10px}.help-search{height:49px;padding:0 12px}.help-search>span{font-size:8px}.help-faq>button{padding:14px}.help-faq>button b{font-size:11px}.support-form-card{padding:17px}.admin-support-ticket-top{display:grid}.admin-support-ticket-top select{max-width:none;width:100%}.admin-inbox-heading{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+.my-support-tickets{display:grid;gap:9px;margin-top:23px;padding-top:17px;border-top:1px solid var(--line)}
+.my-support-tickets>div{display:grid;gap:6px}.my-support-tickets>div>b{font:700 13px Manrope;color:#e9ebef}
+.my-support-tickets>article{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#ffffff04}
+.my-support-tickets>article>span{display:grid;gap:5px;min-width:0}.my-support-tickets>article>span>b{font-size:10px;color:#dfe2e8;overflow-wrap:anywhere}.my-support-tickets>article small{font-size:8px;color:#828b9b}
+.ticket-status{flex:none;padding:5px 8px;border-radius:20px;background:#d6a76c18;color:#dcb27e;font-size:8px;font-style:normal;text-transform:uppercase}.ticket-status.resolved{background:#2b75421f;color:#8fd5a4}.ticket-status.closed{background:#ffffff10;color:#a5adba}.ticket-status.reviewing{background:#4b5c8b2b;color:#a9bdf2}
+.my-support-tickets>p{font-size:10px;color:#858e9d}
