@@ -189,7 +189,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     setDetailError('');
     getDetails(item.id, mediaType)
       .then(data => { if (active) setDetails({ ...item, ...data }); })
-      .catch(error => { if (active) { const technical = error instanceof Error ? error.message : String(error); setDetailError(explainTmdbError(error) + '\\nTechnical detail: ' + technical); console.error('[MOVEAN TMDB detail request failed]', { mediaId: item.id, mediaType, error }); } })
+      .catch(error => { if (active) { const technical = error instanceof Error ? error.message : String(error); setDetailError(explainTmdbError(error) + '\nTechnical detail: ' + technical); console.error('[MOVEAN TMDB detail request failed]', { mediaId: item.id, mediaType, error }); } })
       .finally(() => { if (active) setLoading(false); });
     void loadComments();
     return () => { active = false; };
