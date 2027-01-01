@@ -202,6 +202,7 @@ const MEDIA_WORKER_URL = ((import.meta.env.VITE_MEDIA_WORKER_URL as string | und
 async function mediaWorker<T>(path: string, token?: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(new URL(path, MEDIA_WORKER_URL).toString(), {
     ...init,
+    signal: init.signal || AbortSignal.timeout(8500),
     headers: {
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
