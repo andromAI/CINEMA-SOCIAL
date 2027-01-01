@@ -13,6 +13,7 @@ export function explainTmdbError(error: unknown): string {
   if (raw.includes('TMDB_403')) return 'TMDB denied access (HTTP 403). Check API permissions and whether the request is blocked.';
   if (raw.includes('TMDB_404')) return 'TMDB could not find this title (HTTP 404). Check the title ID and media type.';
   if (raw.includes('TMDB_429')) return 'TMDB rate limit reached (HTTP 429). Wait a little and retry.';
+  if (raw.includes('TMDB_PROXY_NOT_CONFIGURED')) return 'The Cloudflare TMDB proxy is deployed but its TMDB_API_KEY secret is missing.';
   if (/TMDB_5\d\d/.test(raw)) return 'TMDB is temporarily unavailable (server error). Try again later.';
   if (raw.includes('TMDB_NETWORK_ERROR') || /failed to fetch|networkerror|load failed|timeout|network request failed/i.test(raw)) return 'The browser could not reach TMDB. This may be a network, DNS, regional filtering or connectivity issue; test another network to confirm.';
   return raw.startsWith('TMDB_') ? raw : 'Could not contact TMDB: ' + raw;
