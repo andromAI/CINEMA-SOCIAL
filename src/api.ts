@@ -285,19 +285,35 @@ export async function initMoveanVideoUpload(payload: {
   });
 }
 
-export async function uploadMoveanVideoPart(uploadId: string, partNumber: number, chunk: Blob, token: string) {
-  return mediaWorker<any>(`/api/media/upload/${encodeURIComponent(uploadId)}/part?partNumber=${partNumber}`, token, {
-    method: 'PUT',
-    body: chunk,
-    signal: AbortSignal.timeout(3 * 60 * 1000),
-    headers: { 'Content-Type': 'application/octet-stream' },
+export function uploadMoveanVideoDirect(uploadUrl: string, method: string, headers: Record<string, string>, file: File, onProgress: (percent: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let target: URL;
+    try { target = new URL(uploadUrl); } catch { reject(new Error('UFOLOAD returned an invalid signed upload URL.')); return; }
+    if (target.protocol !== 'https:') { reject(new Error('UFOLOAD upload URL must use HTTPS.')); return; }
+    const xhr = new XMLHttpRequest();
+    xhr.open((method || 'PUT').toUpperCase(), target.toString(), true);
+    xhr.timeout = 30 * 60 * 1000;
+    Object.entries(headers || {}).forEach(([name, value]) => {
+      if (!/^(host|content-length|origin|connection|cookie)$/i.test(name)) xhr.setRequestHeader(name, value);
+    });
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress(Math.max(0, Math.min(99, Math.round((event.loaded / event.total) * 99))));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error('UFOLOAD storage upload failed with HTTP ' + xhr.status + ': ' + (xhr.responseText || '').slice(0, 500)));
+    };
+    xhr.onerror = () => reject(new Error('UFOLOAD_STORAGE_NETWORK_ERROR: the browser could not reach the signed storage URL.'));
+    xhr.ontimeout = () => reject(new Error('UFOLOAD_STORAGE_TIMEOUT: the direct upload exceeded 30 minutes.'));
+    xhr.onabort = () => reject(new Error('UFOLOAD_STORAGE_UPLOAD_ABORTED.'));
+    xhr.send(file);
   });
 }
 
-export async function completeMoveanVideoUpload(uploadId: string, partCount: number, token: string) {
+export async function completeMoveanVideoUpload(uploadId: string, token: string) {
   return mediaWorker<any>('/api/media/upload/complete', token, {
     method: 'POST',
-    body: JSON.stringify({ uploadId, partCount }),
+    body: JSON.stringify({ uploadId }),
     signal: AbortSignal.timeout(3 * 60 * 1000),
   });
 }
