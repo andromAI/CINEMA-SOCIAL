@@ -3,7 +3,7 @@ import UfoHlsPlayer from './UfoHlsPlayer';
 import { useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowLeft, Bookmark, Building2, CalendarDays, Clapperboard, ExternalLink, ImagePlus, MessageCircle, Send, Share2, Star, Upload, Video, X } from 'lucide-react';
-import { getCompanyCredits, getCompanyProfile, getPersonCredits, getPersonProfile, getDetails, getExternalRatings, getMoveanMediaSources, imageUrl, type MoveanMediaSource, type ExternalRating, type PersonCredit, type PersonProfile, type CompanyProfile } from './api';
+import { getCompanyCredits, getCompanyProfile, getPersonCredits, getPersonProfile, getDetails, getExternalRatings, getMoveanMediaSources, imageUrl, explainTmdbError, type MoveanMediaSource, type ExternalRating, type PersonCredit, type PersonProfile, type CompanyProfile } from './api';
 import { supabase } from './supabase';
 import type { MediaItem } from './types';
 
@@ -44,6 +44,8 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [detailError, setDetailError] = useState('');
+  const [detailRetry, setDetailRetry] = useState(0);
   const [rating, setRating] = useState(0);
   const [profile, setProfile] = useState<{ kind: 'person' | 'company'; id: number; name: string } | null>(null);
   const [profileDetails, setProfileDetails] = useState<PersonProfile | CompanyProfile | null>(null);
@@ -184,11 +186,14 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   useEffect(() => {
     let active = true;
     setLoading(true);
-    getDetails(item.id, mediaType).then(data => { if (active) setDetails({ ...item, ...data }); }).catch(() => undefined)
+    setDetailError('');
+    getDetails(item.id, mediaType)
+      .then(data => { if (active) setDetails({ ...item, ...data }); })
+      .catch(error => { if (active) setDetailError(explainTmdbError(error)); })
       .finally(() => { if (active) setLoading(false); });
     void loadComments();
     return () => { active = false; };
-  }, [item.id, mediaType]);
+  }, [item.id, mediaType, detailRetry]);
 
   useEffect(() => {
     let active = true;
@@ -242,6 +247,17 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     await loadComments();
     onNotice('Your review has been published.');
   };
+
+  if (detailError && !loading) return <section className="media-detail-page media-detail-error-page">
+    <button className="detail-back-button" onClick={onBack}><ArrowLeft size={17}/> Back to cinema</button>
+    <div className="tmdb-diagnostic-card" role="alert">
+      <span className="eyebrow">MOVEAN CONNECTION DIAGNOSTICS</span>
+      <h1>We couldn't load this title.</h1>
+      <p>{detailError}</p>
+      <div className="tmdb-diagnostic-actions"><button className="join-button" onClick={() => setDetailRetry(value => value + 1)}>Try again</button><a href={`https://www.themoviedb.org/${mediaType}/${item.id}`} target="_blank" rel="noreferrer">Open on TMDB ↗</a></div>
+      <small>If this happens only on one network, compare with another connection. This helps distinguish a regional/network route issue from an invalid API token.</small>
+    </div>
+  </section>;
 
   return <section className="media-detail-page">
     <button className="detail-back-button" onClick={onBack}><ArrowLeft size={17}/> Back to cinema</button>
