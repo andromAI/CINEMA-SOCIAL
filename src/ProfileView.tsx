@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Film } from 'lucide-react';
 import { imageUrl, type CompanyProfile, type PersonProfile, type PersonCredit } from './api';
 import type { MediaItem } from './types';
 
@@ -10,6 +11,13 @@ function useStored(k: string) {
 }
 const titleOf = (c: MediaItem | PersonCredit) => c.title || c.name || 'Untitled';
 const dateOf = (c: MediaItem | PersonCredit) => c.release_date || c.first_air_date || '';
+
+function CreditPoster({ path, title }: { path?: string | null; title: string }) {
+  const [failed, setFailed] = useState(false);
+  const src = path ? imageUrl(path, 'w342') : '';
+  if (!src || failed) return <span className="pv-poster-fallback" aria-label={title + ' poster unavailable'}><Film size={23}/><small>POSTER UNAVAILABLE</small></span>;
+  return <img loading="lazy" src={src} alt={title + ' poster'} onError={() => setFailed(true)}/>;
+}
 
 export default function ProfileView({ person, company, credits, onOpen }: { person: PersonProfile | null; company: CompanyProfile | null; credits: MediaItem[]; onOpen: (c: MediaItem) => void }) {
   const [tab, setTab] = useState<'bio' | 'films' | 'info'>('bio');
@@ -79,7 +87,7 @@ export default function ProfileView({ person, company, credits, onOpen }: { pers
       </div>
       <p>{shown.length} titles</p>
       <div className={list ? 'pv-list' : 'pv-grid'}>{shown.slice(0, limit).map(c => <article key={key(c)}>
-        <button onClick={() => onOpen(c)}>{c.poster_path && <img loading="lazy" src={imageUrl(c.poster_path, 'w185')} alt=""/>}<b>{titleOf(c)}</b><small>{dateOf(c).slice(0, 4) || 'Year unknown'}{c.vote_average ? `, ★ ${c.vote_average.toFixed(1)}` : ''}</small></button>
+        <button onClick={() => onOpen(c)}><CreditPoster path={c.poster_path} title={titleOf(c)}/><b>{titleOf(c)}</b><small>{dateOf(c).slice(0, 4) || 'Year unknown'}{c.vote_average ? `, ★ ${c.vote_average.toFixed(1)}` : ''}</small></button>
         <button aria-pressed={watched.includes(key(c))} onClick={() => toggleWatched(key(c))}>{watched.includes(key(c)) ? '✓ Watched' : 'Mark watched'}</button>
       </article>)}</div>
       {shown.length > limit && <button onClick={() => setLimit(limit + 24)}>Show more</button>}
