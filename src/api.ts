@@ -260,6 +260,10 @@ export async function uploadMoveanVideo(blob: Blob, payload: {
   return mediaWorker<{ uploaded: boolean; duplicate: boolean; file: any; playerUrl: string | null }>('/api/media/upload', token, {
     method: 'POST',
     body: blob,
+    // Video uploads can take much longer than ordinary API lookups, especially
+    // on mobile or slower connections. Keep the upload alive independently of
+    // the short timeout used by search/detail requests.
+    signal: AbortSignal.timeout(10 * 60 * 1000),
     headers: {
       'Content-Type': 'application/octet-stream',
       'X-Movean-Filename': payload.filename,
