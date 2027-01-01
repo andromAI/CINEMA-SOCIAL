@@ -228,7 +228,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     setPlaybackSourceType('video');
     if (supabase) {
       supabase.from('admin_media_links').select('url,source_type')
-        .eq('media_id', item.id).eq('media_type', mediaType).eq('is_featured', true).maybeSingle()
+        .eq('media_id', item.id).eq('media_type', mediaType).maybeSingle()
         .then(({ data }) => { if (active && data?.url) { try { const parsed = new URL(data.url); const sourceType = data.source_type === 'embed' ? 'embed' : 'video'; if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) && (sourceType === 'embed' || /\.(mp4|m4v|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search))) { setPlaybackSourceType(sourceType); setPlaybackUrl(parsed.toString()); } } catch { /* ignore invalid or blocked video sources */ } } });
     }
     return () => { active = false; };
