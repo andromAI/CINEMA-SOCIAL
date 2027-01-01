@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Film, Globe2, LoaderCircle, MonitorPlay } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Film, Globe2, LoaderCircle } from 'lucide-react';
 import TmdbImage from './TmdbImage';
 import { explainTmdbError, getCinemaCalendar, imageUrl } from './api';
 import type { CinemaCalendarResult } from './api';
