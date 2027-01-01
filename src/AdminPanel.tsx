@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Activity, Film, LayoutDashboard, MessageSquare, Settings, Shield, Users, Plus, Trash2, Save, RefreshCw, ExternalLink, Pencil, Star, Flag, Tags } from 'lucide-react';
+import { Activity, Film, LayoutDashboard, MessageSquare, Settings, Shield, Users, Plus, Trash2, Save, RefreshCw, ExternalLink, Pencil, Star, Flag, Tags, LifeBuoy, CheckCircle2 } from 'lucide-react';
 import { supabase } from './supabase';
 import { getDetails, imageUrl, searchMedia } from './api';
 import type { MediaItem } from './types';
 import VideoUploader from './VideoUploader';
 
-type Tab = 'overview'|'titles'|'trailers'|'users'|'moderation'|'reports'|'categories'|'homepage'|'settings'|'logs'|'admins'|'tools';
+type Tab = 'overview'|'titles'|'trailers'|'users'|'moderation'|'reports'|'categories'|'homepage'|'settings'|'logs'|'admins'|'tools'|'support';
 type LinkRow = {id:string;media_id:number;media_type:'movie'|'tv';title:string;url:string;source_type?:'video'|'embed';poster_url:string|null;is_featured:boolean;created_at:string};
 type ProfileRow = {id:string;email:string|null;display_name:string;is_suspended:boolean};
 type CommentRow = {id:string;author_name:string;body:string;media_id:number;media_type:string;created_at:string};
 type ReportRow = {id:string;target_type:string;target_id:string;reason:string;details:string;status:string;created_at:string};
 type CategoryRow = {id:string;name:string;slug:string;sort_order:number;is_active:boolean};
+type SupportTicket = {id:string;user_id:string;user_email:string;category:string;subject:string;details:string;priority:string;status:string;admin_note:string;created_at:string};
 const tabs: {id:Tab;label:string;icon:typeof LayoutDashboard}[] = [
  {id:'overview',label:'Overview',icon:LayoutDashboard},{id:'titles',label:'Film & series',icon:Film},{id:'trailers',label:'Trailer uploads',icon:Film},{id:'users',label:'Users',icon:Users},
- {id:'moderation',label:'Moderation',icon:MessageSquare},{id:'reports',label:'Reports',icon:Flag},{id:'categories',label:'Categories',icon:Tags},{id:'homepage',label:'Homepage',icon:Activity},{id:'settings',label:'Site settings',icon:Settings},{id:'logs',label:'Activity log',icon:Shield},{id:'admins',label:'Admin access',icon:Users},{id:'tools',label:'Data & tools',icon:Activity}
+ {id:'moderation',label:'Moderation',icon:MessageSquare},{id:'reports',label:'Reports',icon:Flag},{id:'categories',label:'Categories',icon:Tags},{id:'homepage',label:'Homepage',icon:Activity},{id:'settings',label:'Site settings',icon:Settings},{id:'logs',label:'Activity log',icon:Shield},{id:'admins',label:'Admin access',icon:Users},{id:'tools',label:'Data & tools',icon:Activity},{id:'support',label:'Support inbox',icon:LifeBuoy}
 ];
 export default function AdminPanel({user}:{user:User}) {
  const [tab,setTab]=useState<Tab>('overview'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- const [links,setLinks]=useState<LinkRow[]>([]),[profiles,setProfiles]=useState<ProfileRow[]>([]),[comments,setComments]=useState<CommentRow[]>([]),[logs,setLogs]=useState<any[]>([]),[admins,setAdmins]=useState<any[]>([]),[reports,setReports]=useState<ReportRow[]>([]),[categories,setCategories]=useState<CategoryRow[]>([]);
+ const [links,setLinks]=useState<LinkRow[]>([]),[profiles,setProfiles]=useState<ProfileRow[]>([]),[comments,setComments]=useState<CommentRow[]>([]),[logs,setLogs]=useState<any[]>([]),[admins,setAdmins]=useState<any[]>([]),[reports,setReports]=useState<ReportRow[]>([]),[categories,setCategories]=useState<CategoryRow[]>([]),[tickets,setTickets]=useState<SupportTicket[]>([]);
  const [title,setTitle]=useState(''),[mediaId,setMediaId]=useState(''),[mediaType,setMediaType]=useState<'movie'|'tv'>('movie'),[url,setUrl]=useState(''),[poster,setPoster]=useState(''),[featured,setFeatured]=useState(true);
  const [videoInputMode,setVideoInputMode]=useState<'link'|'embed'>('link');
  const [embedCode,setEmbedCode]=useState('');
@@ -29,7 +30,7 @@ export default function AdminPanel({user}:{user:User}) {
  const notify=(s:string)=>{setMessage(s);window.setTimeout(()=>setMessage(''),4000)};
  const load=async()=>{
   if(!supabase)return;setBusy(true);
-  const [l,p,c,a,settings,adminRows,r,cats]=await Promise.all([
+  const [l,p,c,a,settings,adminRows,r,cats,t]=await Promise.all([
    supabase.from('admin_media_links').select('*').order('created_at',{ascending:false}),
    supabase.from('profiles').select('id,email,display_name,is_suspended').order('created_at',{ascending:false}).limit(200),
    supabase.from('movie_comments').select('id,author_name,body,media_id,media_type,created_at').order('created_at',{ascending:false}).limit(100),
@@ -37,9 +38,10 @@ export default function AdminPanel({user}:{user:User}) {
    supabase.from('site_settings').select('key,value'),
    supabase.from('site_admins').select('user_id,email,is_active,created_at').order('created_at',{ascending:true}),
    supabase.from('content_reports').select('*').order('created_at',{ascending:false}).limit(200),
-   supabase.from('site_categories').select('*').order('sort_order',{ascending:true})
+   supabase.from('site_categories').select('*').order('sort_order',{ascending:true}),
+   supabase.from('support_tickets').select('*').order('created_at',{ascending:false}).limit(300)
   ]);
-  if(l.data)setLinks(l.data as LinkRow[]);if(p.data)setProfiles(p.data as ProfileRow[]);if(c.data)setComments(c.data as CommentRow[]);if(a.data)setLogs(a.data);if(adminRows.data)setAdmins(adminRows.data);if(r.data)setReports(r.data as ReportRow[]);if(cats.data)setCategories(cats.data as CategoryRow[]);
+  if(l.data)setLinks(l.data as LinkRow[]);if(p.data)setProfiles(p.data as ProfileRow[]);if(c.data)setComments(c.data as CommentRow[]);if(a.data)setLogs(a.data);if(adminRows.data)setAdmins(adminRows.data);if(r.data)setReports(r.data as ReportRow[]);if(cats.data)setCategories(cats.data as CategoryRow[]);if(t.data)setTickets(t.data as SupportTicket[]);
   if(settings.data){const s=Object.fromEntries(settings.data.map(x=>[x.key,x.value]));setSiteName(String(s.site_name||'MOVEAN'));setAnnouncement(String(s.announcement||''));setBannerTitle(String(s.homepage_banner_title||''));setBannerBody(String(s.homepage_banner_body||''));setBannerUrl(String(s.homepage_banner_url||''));}
   setBusy(false);
  };
@@ -110,6 +112,7 @@ export default function AdminPanel({user}:{user:User}) {
 
   {tab==='admins'&&<div className="admin-panel-card"><h2>Administrator access</h2><p>Grant or revoke Super Admin access for accounts. The invited email must already have signed in to MOVEAN at least once.</p><div className="admin-admin-add"><input value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="admin@example.com" type="email"/><button className="admin-primary" onClick={()=>void addAdmin()}><Plus size={15}/> Grant access</button></div><div className="admin-table-wrap"><table><thead><tr><th>Email</th><th>Status</th><th>Added</th><th/></tr></thead><tbody>{admins.map(row=><tr key={row.user_id}><td>{row.email}</td><td>{row.is_active?'Active':'Disabled'}</td><td>{new Date(row.created_at).toLocaleDateString()}</td><td>{row.user_id!==user.id&&<button className="admin-danger" onClick={()=>void removeAdmin(row)}>Revoke</button>}</td></tr>)}</tbody></table></div></div>}
   {tab==='tools'&&<div className="admin-panel-card"><h2>Data export &amp; maintenance tools</h2><p>Download administrative snapshots as CSV files for offline review. Exports are generated in your browser.</p><div className="admin-export-grid"><button onClick={()=>exportCsv('movean-users.csv',profiles as unknown as Record<string,unknown>[])}><Users size={18}/><b>Export users</b><small>{profiles.length} records</small></button><button onClick={()=>exportCsv('movean-title-links.csv',links as unknown as Record<string,unknown>[])}><Film size={18}/><b>Export title links</b><small>{links.length} records</small></button><button onClick={()=>exportCsv('movean-comments.csv',comments as unknown as Record<string,unknown>[])}><MessageSquare size={18}/><b>Export comments</b><small>{comments.length} records</small></button><button onClick={()=>exportCsv('movean-admin-activity.csv',logs as Record<string,unknown>[])}><Activity size={18}/><b>Export audit log</b><small>{logs.length} records</small></button></div><div className="admin-tool-note"><Shield size={16}/> Exports include only records currently available to this admin session. Sensitive authentication credentials are never included.</div></div>}
+  {tab==='support'&&<div className="admin-panel-card admin-support-inbox"><div className="admin-inbox-heading"><div><span className="admin-kicker">MEMBER CARE</span><h2>Support inbox</h2><p>Private requests sent from the MOVEAN Help &amp; Support page.</p></div><span className="admin-inbox-count">{tickets.filter(x=>x.status==='open').length} open</span></div><div className="admin-support-filters"><span>{tickets.length} total requests</span><button className="admin-secondary" onClick={()=>void load()}><RefreshCw size={13}/> Refresh inbox</button></div>{tickets.length?<div className="admin-support-list">{tickets.map(ticket=><article key={ticket.id} className="admin-support-ticket"><div className="admin-support-ticket-top"><div><span className="admin-support-category">{ticket.category} · {ticket.priority==='high'?'HIGH PRIORITY':'NORMAL'}</span><h3>{ticket.subject}</h3><small>{ticket.user_email||ticket.user_id} · {new Date(ticket.created_at).toLocaleString()}</small></div><select aria-label={'Status for '+ticket.subject} value={ticket.status} onChange={async event=>{const status=event.target.value;const {error}=await supabase!.from('support_tickets').update({status,updated_at:new Date().toISOString(),resolved_at:status==='resolved'||status==='closed'?new Date().toISOString():null}).eq('id',ticket.id);if(error)notify(error.message);else{await audit('update_support_ticket',ticket.id,{status});await load();notify('Support request status updated.');}}}><option value="open">Open</option><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div><p>{ticket.details}</p>{ticket.admin_note&&<div className="admin-support-note"><b>Internal note</b>{ticket.admin_note}</div>}<div className="admin-support-ticket-bottom"><span>Ticket · {ticket.id.slice(0,8).toUpperCase()}</span><span>{ticket.status==='resolved'?<CheckCircle2 size={13}/>:<LifeBuoy size={13}/>} {ticket.status}</span></div></article>)}</div>:<div className="admin-empty"><LifeBuoy size={24}/>No support requests yet.</div>}</div>}
   {tab==='logs'&&<div className="admin-panel-card"><h2>Admin activity log</h2><div className="admin-table-wrap"><table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Entity</th></tr></thead><tbody>{logs.map(row=><tr key={row.id}><td>{new Date(row.created_at).toLocaleString()}</td><td>{row.admin_email}</td><td>{row.action}</td><td>{row.entity}</td></tr>)}</tbody></table></div></div>}
  </section>;
 }
