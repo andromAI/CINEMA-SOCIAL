@@ -7,12 +7,34 @@ const IMAGE = 'https://image.tmdb.org/t/p';
 export const imageUrl = (path: string | null | undefined, size = 'w500') =>
   path ? `${IMAGE}/${size}${path}` : '';
 
+export function explainTmdbError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error || 'Unknown error');
+  if (raw.includes('TMDB_KEY_MISSING')) return 'TMDB access token is missing. Check VITE_TMDB_API_KEY in the build configuration, then rebuild.';
+  if (raw.includes('TMDB_401')) return 'TMDB rejected the access token (HTTP 401). The token may be invalid, expired or copied incorrectly.';
+  if (raw.includes('TMDB_403')) return 'TMDB denied access (HTTP 403). Check API permissions and whether the request is blocked.';
+  if (raw.includes('TMDB_404')) return 'TMDB could not find this title (HTTP 404). Check the title ID and media type.';
+  if (raw.includes('TMDB_429')) return 'TMDB rate limit reached (HTTP 429). Wait a little and retry.';
+  if (/TMDB_5\\d\\d/.test(raw)) return 'TMDB is temporarily unavailable (server error). Try again later.';
+  if (raw.includes('TMDB_NETWORK_ERROR') || /failed to fetch|networkerror|load failed|timeout|network request failed/i.test(raw)) return 'The browser could not reach TMDB. This may be a network, DNS, regional filtering or connectivity issue; test another network to confirm.';
+  return raw.startsWith('TMDB_') ? raw : 'Could not contact TMDB: ' + raw;
+}
+
 async function tmdb<T>(path: string): Promise<T> {
   if (!API_KEY) throw new Error('TMDB_KEY_MISSING');
-  const response = await fetch(`${BASE}${path}`, {
-    headers: { Authorization: `Bearer ${API_KEY}`, accept: 'application/json' },
-  });
-  if (!response.ok) throw new Error(`TMDB_${response.status}`);
+  let response: Response;
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      headers: { Authorization: `Bearer ${API_KEY}`, accept: 'application/json' },
+      signal: AbortSignal.timeout(18000),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error('TMDB_NETWORK_ERROR: ' + message);
+  }
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(`TMDB_${response.status}: ${detail.slice(0,240)}`);
+  }
   return response.json() as Promise<T>;
 }
 
