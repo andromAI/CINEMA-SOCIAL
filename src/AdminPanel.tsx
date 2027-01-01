@@ -79,7 +79,7 @@ export default function AdminPanel({user}:{user:User}) {
   const finalUrl=videoInputMode==='embed'?embedUrl:url.trim();
   let safeHost=false;
   try{const parsed=new URL(finalUrl||'');const host=parsed.hostname.toLowerCase();const youtubeHost=host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'||host==='youtube-nocookie.com'||host.endsWith('.youtube-nocookie.com')||host==='googlevideo.com'||host.endsWith('.googlevideo.com');safeHost=parsed.protocol==='https:'&&!youtubeHost&&!parsed.username&&!parsed.password;}catch{safeHost=false;}
-  if(!supabase||!title.trim()||!finalUrl||!safeHost||(videoInputMode==='link'&&!/\\.(mp4|m4v|webm|mkv|mov|ogv)(?:$|[?#])/i.test(finalUrl)))return notify(videoInputMode==='embed'?'Paste a valid non-YouTube HTTPS iframe embed code.':'Use a direct non-YouTube HTTPS video file URL.');
+  if(!supabase||!title.trim()||!finalUrl||!safeHost||(videoInputMode==='link'&&!/\.(mp4|m4v|webm|mkv|mov|ogv)(?:$|[?#])/i.test(finalUrl)))return notify(videoInputMode==='embed'?'Paste a valid non-YouTube HTTPS iframe embed code.':'Use a direct non-YouTube HTTPS video file URL.');
   const id=Number(mediaId);if(!Number.isInteger(id)||id<=0)return notify('Select a valid TMDB title first.');
   if(!rightsConfirmed)return notify('Confirm that you have permission to publish this full video.');
   const sourceType=videoInputMode==='embed'?'embed':'video';
