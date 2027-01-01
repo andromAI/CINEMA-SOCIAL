@@ -19,7 +19,7 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title, k
 
   const processUpload = async (file?: File) => {
     if (!file || !supabase || busy) return;
-    if (!file.type.startsWith('video/')) { setStatus('Please select a video file.'); return; }
+    if (file.type && !file.type.startsWith('video/')) { setStatus('Please select a video file.'); return; }
     if (!mediaId || !title.trim()) { setStatus('Select a TMDB title before uploading.'); return; }
     setBusy(true);
     setProgress(0);
