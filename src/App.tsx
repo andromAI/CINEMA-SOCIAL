@@ -5,7 +5,6 @@ import type { User } from '@supabase/supabase-js';
 import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, Bot, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound, Shield, BookOpen, LifeBuoy } from 'lucide-react';
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
-import TalentStudioExplorer from './TalentStudioExplorer';
 import PeopleStudiosPage from './PeopleStudiosPage';
 import MoveanAI from './MoveanAI';
 import CinemaLab from './CinemaLab';
@@ -20,7 +19,7 @@ import { getLanguage, translate } from './i18n';
 import { supabase } from './supabase';
 import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, searchMedia, searchPeople, searchCompanies, type PersonProfile, type CompanyProfile } from './api';
 import type { Genre } from './api';
-import type { FeedPost, MediaItem } from './types';
+import type { MediaItem } from './types';
 
 const demoTrending: MediaItem[] = [
   { id: 1, title: 'Dune: Part Two', overview: 'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.', poster_path: null, vote_average: 8.2, release_date: '2024-02-27', media_type: 'movie' },
@@ -29,10 +28,7 @@ const demoTrending: MediaItem[] = [
   { id: 4, title: 'Interstellar', overview: 'A team of explorers travels beyond this galaxy to discover whether mankind has a future among the stars.', poster_path: null, vote_average: 8.7, release_date: '2014-11-05', media_type: 'movie' },
   { id: 5, name: 'Severance', overview: 'Employees discover the consequences of separating work and personal memories.', poster_path: null, vote_average: 8.4, first_air_date: '2022-02-17', media_type: 'tv' },
 ];
-const demoPosts: FeedPost[] = [
-  { id: 1, user: 'Maya Chen', handle: 'mayawatches', avatar: 'MC', time: '12 min ago', body: 'The sound design in this film deserves its own award. Every quiet moment feels enormous.', title: 'Dune: Part Two', rating: 9, likes: 248, comments: 32, poster: 'https://image.tmdb.org/t/p/w342/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg' },
-  { id: 2, user: 'Noah Williams', handle: 'noahframes', avatar: 'NW', time: '38 min ago', body: 'A reminder that a great story does not need to explain everything. The atmosphere does all the talking.', title: 'The Batman', rating: 8, likes: 186, comments: 19, poster: 'https://image.tmdb.org/t/p/w342/74xTEgt7R36Fpooo50r9T25onhq.jpg' },
-];
+
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
 type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Movie Universe' | 'Watch' | 'Watchlist' | 'Viewed' | 'Communities' | 'Explore' | 'Messages' | 'Profile' | 'Admin' | 'Help' | 'Support';
@@ -59,8 +55,6 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [profileName, setProfileName] = useState('');
   const [profileBusy, setProfileBusy] = useState(false);
-  const [liked, setLiked] = useState<number[]>([]);
-  const [feedTab, setFeedTab] = useState<'For You'|'Friends'|'Following'|'Trending'>('For You');
   const [catalog, setCatalog] = useState<MediaItem[]>([]);
   const [catalogPage, setCatalogPage] = useState(1);
   const [catalogPages, setCatalogPages] = useState(1);
@@ -255,16 +249,11 @@ export default function App() {
       {!user && active === 'Home' && !query ? <>
         <MoodHome onOpen={openMedia}/>
         <FeaturedHomepageLinks/>
-        <TalentStudioExplorer onOpenMedia={openMedia} requestedProfile={requestedProfile} onProfileRequestHandled={()=>setRequestedProfile(null)}/>
       </> : null}
 
       {user && query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">MOVEAN GLOBAL SEARCH</span><h1>Results for “{query}”</h1><p>Films, series, actors and production companies — including close matches.</p></div><span className="muted">{searching ? 'Searching…' : `${results.length+peopleResults.length+companyResults.length} results`}</span></div><h2 className="search-group-title">Films &amp; series</h2><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => openMedia(item)}/>)}</div><h2 className="search-group-title">Actors &amp; filmmakers</h2><div className="directory-search-grid">{peopleResults.map(person=><button key={person.id} onClick={()=>{setRequestedProfile({kind:'person',id:person.id,name:person.name});setActive('Home');setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{person.profile_path?<img src={imageUrl(person.profile_path,'w185')} alt=""/>:<UserRound size={22}/>}</span><b>{person.name}</b><small>{person.known_for_department||'Film professional'}</small></button>)}</div><h2 className="search-group-title">Production companies</h2><div className="directory-search-grid">{companyResults.map(company=><button key={company.id} onClick={()=>{setRequestedProfile({kind:'company',id:company.id,name:company.name});setActive('Home');setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{company.logo_path?<img src={imageUrl(company.logo_path,'w185')} alt=""/>:<Film size={22}/>}</span><b>{company.name}</b><small>{company.origin_country||'Production company'}</small></button>)}</div>{!searching&&!results.length&&!peopleResults.length&&!companyResults.length&&<div className="empty-state">No close matches found. Try a shorter title or another spelling.</div>}</section> : null}
 
-      {user && !query && active === 'Home' ? <>
-        <MoodHome onOpen={openMedia}/>
-        <TalentStudioExplorer onOpenMedia={openMedia}/>
-        <div className="content-grid"><section className="feed-section"><div className="section-heading"><div><span className="eyebrow">THE COMMUNITY</span><h2>Your feed</h2></div><button className="compose-button" onClick={()=>requireUser('Explore')}><Plus size={16}/> Create post</button></div><div className="movean-feed-tabs" role="tablist" aria-label="Community feed"><button role="tab" aria-selected={feedTab==='For You'} className={feedTab==='For You'?'selected':''} onClick={()=>setFeedTab('For You')}>For You</button><button role="tab" aria-selected={feedTab==='Friends'} className={feedTab==='Friends'?'selected':''} onClick={()=>setFeedTab('Friends')}>Friends</button><button role="tab" aria-selected={feedTab==='Following'} className={feedTab==='Following'?'selected':''} onClick={()=>setFeedTab('Following')}>Following</button><button role="tab" aria-selected={feedTab==='Trending'} className={feedTab==='Trending'?'selected':''} onClick={()=>setFeedTab('Trending')}>Trending</button></div><div className="movean-stories"><button className="movean-story-add" onClick={()=>setNotice('Story creation is coming next.')}><span>+</span><small>Add story</small></button>{demoPosts.map(post=><button className="movean-story" key={post.id} onClick={()=>setNotice('Stories will be available when community profiles are connected.')}><span className="movean-story-ring"><span className="avatar">{post.avatar}</span></span><small>{post.user.split(' ')[0]}</small></button>)}</div><div className="posts">{(feedTab==='Following'?[]:feedTab==='Friends'?demoPosts.slice(0,1):feedTab==='Trending'?[...demoPosts].sort((a,b)=>b.likes-a.likes):demoPosts).map(post=><article className="post-card" key={post.id}><div className="post-top"><div className="avatar">{post.avatar}</div><div className="post-user"><b>{post.user}</b><span>@{post.handle} · {post.time}</span></div></div><p className="post-body">{post.body}</p><div className="post-actions"><button className={liked.includes(post.id)?'is-liked':''} onClick={()=>setLiked(old=>old.includes(post.id)?old.filter(x=>x!==post.id):[...old,post.id])}><Heart size={17} fill={liked.includes(post.id)?'currentColor':'none'}/>{post.likes+(liked.includes(post.id)?1:0)}</button><button onClick={()=>setNotice('Comments are coming next.')}><MessageCircle size={17}/>{post.comments}</button><button onClick={()=>setNotice('Share is coming next.')}><Send size={16}/>Share</button></div></article>)}</div>{feedTab==='Following'&&<div className="movean-following-empty"><Users size={24}/><b>Your Following feed</b><span>Posts from people you follow will appear here.</span><button onClick={()=>requireUser('Discover')}>Explore people and films <ArrowUpRight size={14}/></button></div>}</section><aside className="right-rail"><section className="rail-card"><div className="rail-heading"><div><span className="eyebrow">FRESH ON SCREEN</span><h3>Now playing</h3></div><Film size={18}/></div><div className="now-list">{nowPlaying.slice(0,4).map(item=><button className="now-item" key={item.id} onClick={()=>openMedia(item)}><img src={imageUrl(item.poster_path,'w185')||fallbackPoster(item)} alt=""/><span><b>{titleOf(item)}</b><small>{item.media_type==='tv'?'TV SERIES':'IN CINEMAS'}</small><i><Star size={11} fill="currentColor"/> {(item.vote_average||0).toFixed(1)}</i></span></button>)}</div></section></aside></div>
-      </> : null}
+      {user && !query && active === 'Home' ? <MoodHome onOpen={openMedia}/> : null}
 
       {!query && active === 'People & Studios' ? <PeopleStudiosPage onOpenMedia={openMedia}/> : null}
       {user && !query && active === 'MOVEAN AI' ? <MoveanAI user={user}/> : null}
