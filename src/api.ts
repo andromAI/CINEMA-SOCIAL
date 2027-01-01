@@ -255,7 +255,7 @@ export async function importMoveanMedia(payload: {
 }
 
 export async function uploadMoveanVideo(blob: Blob, payload: {
-  filename: string; title: string; type: MediaType; id: number; rightsConfirmed: true;
+  filename: string; title: string; type: MediaType; id: number; rightsConfirmed: true; kind?: 'movie' | 'trailer';
 }, token: string) {
   return mediaWorker<{ uploaded: boolean; duplicate: boolean; file: any; playerUrl: string | null }>('/api/media/upload', token, {
     method: 'POST',
@@ -263,6 +263,7 @@ export async function uploadMoveanVideo(blob: Blob, payload: {
     headers: {
       'Content-Type': 'application/octet-stream',
       'X-Movean-Filename': payload.filename,
+      'X-Movean-Kind': payload.kind || 'movie',
       'X-Movean-Title': payload.title,
       'X-Movean-Type': payload.type,
       'X-Movean-Id': String(payload.id),
