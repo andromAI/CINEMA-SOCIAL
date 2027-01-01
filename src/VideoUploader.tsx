@@ -39,7 +39,7 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title, k
     if (!file.type.startsWith('video/')) { setStatus('Please select a video file.'); return; }
     if (file.size > 1024 * 1024 * 1024) { setStatus('The source file is over 1 GB. Choose a smaller source file.'); return; }
     if (!mediaId || !title.trim()) { setStatus('Select a TMDB title before uploading.'); return; }
-    setBusy(true); setProgress(0); setStatus('Preparing video compressor…');
+    setBusy(true); setProgress(0); setStatus('Preparing multipart upload…');
     let ffmpeg: FFmpeg | null = null;
     let stage = 'initializing';
     const inputName = 'movean-input.' + ((file.name.split('.').pop() || 'mp4').replace(/[^a-z0-9]/gi, '') || 'mp4');
@@ -101,9 +101,8 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title, k
   };
 
   return <div className="movean-video-uploader">
-    <div className="movean-video-uploader-head"><div><b>{kind === 'trailer' ? 'Upload trailer to UFOLOAD' : 'Upload full video to UFOLOAD'}</b><small>Compress locally to MP4 · H.264, then upload directly to UFOLOAD</small></div><span>720p / 480p</span></div>
+    <div className="movean-video-uploader-head"><div><b>{kind === 'trailer' ? 'Upload trailer to UFOLOAD' : 'Upload full video to UFOLOAD'}</b><small>Compress locally to MP4 · H.264, then upload directly to UFOLOAD</small></div><span>Multipart upload</span></div>
     <div className="movean-video-uploader-controls">
-      <select value={quality} disabled={busy} onChange={e=>setQuality(e.target.value as '720'|'480')} aria-label="Compression quality"><option value="720">720p · balanced</option><option value="480">480p · smaller file</option></select>
       <button type="button" disabled={busy} onClick={()=>inputRef.current?.click()}>{busy ? 'Processing…' : 'Choose video'}</button>
       <input ref={inputRef} type="file" accept="video/*" hidden onChange={e=>{void processUpload(e.target.files?.[0]);e.currentTarget.value='';}} />
     </div>
