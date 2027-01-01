@@ -274,26 +274,31 @@ export async function importMoveanMedia(payload: {
   });
 }
 
-export async function uploadMoveanVideo(blob: Blob, payload: {
-  filename: string; title: string; type: MediaType; id: number; rightsConfirmed: true; kind?: 'movie' | 'trailer';
+export async function initMoveanVideoUpload(payload: {
+  filename: string; title: string; type: MediaType; id: number; size: number; mimeType: string;
+  rightsConfirmed: true; kind?: 'movie' | 'trailer';
 }, token: string) {
-  return mediaWorker<{ uploaded: boolean; duplicate: boolean; file: any; playerUrl: string | null }>('/api/media/upload', token, {
+  return mediaWorker<any>('/api/media/upload/init', token, {
     method: 'POST',
-    body: blob,
-    // Video uploads can take much longer than ordinary API lookups, especially
-    // on mobile or slower connections. Keep the upload alive independently of
-    // the short timeout used by search/detail requests.
-    signal: AbortSignal.timeout(10 * 60 * 1000),
-    headers: {
-      'Content-Type': 'application/octet-stream',
-      'X-Movean-Filename': payload.filename,
-      'X-Movean-Kind': payload.kind || 'movie',
-      'X-Movean-Title': payload.title,
-      'X-Movean-Type': payload.type,
-      'X-Movean-Id': String(payload.id),
-      'X-Movean-Size': String(blob.size),
-      'X-Movean-Rights-Confirmed': String(payload.rightsConfirmed),
-    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(30000),
+  });
+}
+
+export async function uploadMoveanVideoPart(uploadId: string, partNumber: number, chunk: Blob, token: string) {
+  return mediaWorker<any>(`/api/media/upload/${encodeURIComponent(uploadId)}/part?partNumber=${partNumber}`, token, {
+    method: 'PUT',
+    body: chunk,
+    signal: AbortSignal.timeout(3 * 60 * 1000),
+    headers: { 'Content-Type': 'application/octet-stream' },
+  });
+}
+
+export async function completeMoveanVideoUpload(uploadId: string, partCount: number, token: string) {
+  return mediaWorker<any>('/api/media/upload/complete', token, {
+    method: 'POST',
+    body: JSON.stringify({ uploadId, partCount }),
+    signal: AbortSignal.timeout(3 * 60 * 1000),
   });
 }
 
