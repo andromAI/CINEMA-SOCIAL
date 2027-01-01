@@ -83,14 +83,14 @@ export default function AdminPanel({user}:{user:User}) {
   const id=Number(mediaId);if(!Number.isInteger(id)||id<=0)return notify('Select a valid TMDB title first.');
   if(!rightsConfirmed)return notify('Confirm that you have permission to publish this full video.');
   const sourceType=videoInputMode==='embed'?'embed':'video';
-  const {error}=await supabase.from('admin_media_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:finalUrl,source_type:sourceType,poster_url:poster.trim()||null,is_featured:true,created_by:user.id},{onConflict:'media_type,media_id'});
+  const {error}=await supabase.from('admin_media_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:finalUrl,source_type:sourceType,poster_url:poster.trim()||null,is_featured:false,created_by:user.id},{onConflict:'media_type,media_id'});
   if(error)return notify(error.message);await audit('upsert_full_video_source',title,{media_id:id,source_type:sourceType});setUrl('');setEmbedCode('');setEditingId(null);await load();notify('Full video source saved and published.');
  };
  const saveMovieUpload=async(playerUrl:string)=>{
   if(!supabase||!selectedDetails)return;
   const id=Number(mediaId);
   if(!Number.isInteger(id)||id<=0)return notify('Select a valid TMDB title before uploading.');
-  const {error}=await supabase.from('admin_media_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:playerUrl,source_type:'video',poster_url:poster.trim()||null,is_featured:true,created_by:user.id},{onConflict:'media_type,media_id'});
+  const {error}=await supabase.from('admin_media_links').upsert({media_id:id,media_type:mediaType,title:title.trim(),url:playerUrl,source_type:'video',poster_url:poster.trim()||null,is_featured:false,created_by:user.id},{onConflict:'media_type,media_id'});
   if(error)return notify('UFOLOAD received the video, but MOVEAN publishing failed: '+error.message);
   await audit('upload_full_video',title,{media_id:id,playerUrl});
   await load();
