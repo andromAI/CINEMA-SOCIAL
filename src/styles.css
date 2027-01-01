@@ -1181,3 +1181,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .my-support-tickets>article>span{display:grid;gap:5px;min-width:0}.my-support-tickets>article>span>b{font-size:10px;color:#dfe2e8;overflow-wrap:anywhere}.my-support-tickets>article small{font-size:8px;color:#828b9b}
 .ticket-status{flex:none;padding:5px 8px;border-radius:20px;background:#d6a76c18;color:#dcb27e;font-size:8px;font-style:normal;text-transform:uppercase}.ticket-status.resolved{background:#2b75421f;color:#8fd5a4}.ticket-status.closed{background:#ffffff10;color:#a5adba}.ticket-status.reviewing{background:#4b5c8b2b;color:#a9bdf2}
 .my-support-tickets>p{font-size:10px;color:#858e9d}
+
+
+/* TMDB connection diagnostics */
+.tmdb-diagnostic-card{max-width:760px;margin:54px auto;padding:clamp(24px,5vw,46px);border:1px solid rgba(214,167,108,.28);border-radius:18px;background:radial-gradient(circle at 92% 0,rgba(214,167,108,.12),transparent 36%),linear-gradient(145deg,#191b22,#10131a);box-shadow:0 24px 65px #0004}
+.tmdb-diagnostic-card h1{margin:14px 0 12px;font:800 clamp(25px,4vw,38px)/1.2 Manrope,sans-serif;color:#f2f1ed;letter-spacing:-.8px}
+.tmdb-diagnostic-card>p{margin:0;color:#c4c9d2;font-size:13px;line-height:1.9;overflow-wrap:anywhere}
+.tmdb-diagnostic-actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:25px}
+.tmdb-diagnostic-actions>a{color:#d9b17e;font-size:11px;font-weight:700;text-decoration:none}
+.tmdb-diagnostic-card>small{display:block;margin-top:25px;padding-top:17px;border-top:1px solid rgba(255,255,255,.08);color:#858e9c;font-size:10px;line-height:1.8}
+@media(max-width:600px){.tmdb-diagnostic-card{margin:28px 0;padding:23px 19px;border-radius:14px}.tmdb-diagnostic-card>p{font-size:12px}}
