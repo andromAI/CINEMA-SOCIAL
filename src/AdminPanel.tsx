@@ -94,7 +94,7 @@ export default function AdminPanel({user}:{user:User}) {
   const id=Number(mediaId);
   if(!Number.isInteger(id)||id<=0)return notify('Select a valid TMDB title before uploading.');
   const {error}=await supabase.from('admin_trailer_links').upsert({
-   media_id:id,media_type:mediaType,title:title.trim(),url:playerUrl,
+   media_id:id,media_type:mediaType,title:title.trim(),url:playerUrl,source_type:'video',
    poster_url:poster.trim()||null,is_published:true,created_by:user.id,updated_at:new Date().toISOString()
   },{onConflict:'media_type,media_id'});
   if(error)return notify('Trailer uploaded to UFOLOAD, but publishing failed: '+error.message);
