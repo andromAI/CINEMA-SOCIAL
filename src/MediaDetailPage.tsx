@@ -39,6 +39,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [mediaSources, setMediaSources] = useState<MoveanMediaSource[]>([]);
   const [selectedMediaSource, setSelectedMediaSource] = useState<MoveanMediaSource | null>(null);
   const [trailerLoading, setTrailerLoading] = useState(true);
+  const [trailerError, setTrailerError] = useState('');
   const [trailerSourceUrl, setTrailerSourceUrl] = useState('');
   const [externalRatings, setExternalRatings] = useState<ExternalRating[]>([]);
   const [body, setBody] = useState('');
@@ -149,6 +150,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     setSelectedMediaSource(null);
     setTrailerSourceUrl('');
     setTrailerLoading(true);
+    setTrailerError('');
     const loadMediaSources = async () => {
       // Try the published direct trailer first. Only contact the media Worker
       // when no usable direct MP4/WebM link is available.
@@ -163,7 +165,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
             .maybeSingle();
           if (data?.url) {
             const parsed = new URL(data.url);
-            if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) && /\\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) {
+            if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) && /\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) {
               directUrl = parsed.toString();
             }
           }
@@ -184,10 +186,11 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
         if (!active) return;
         setMediaSources(sources);
         setSelectedMediaSource(sources.find(source => Boolean(source.playerUrl) && (!source.status || source.status === 'ready')) || sources.find(source => Boolean(source.playerUrl)) || null);
-      } catch {
+      } catch (error) {
         if (!active) return;
         setMediaSources([]);
         setSelectedMediaSource(null);
+        setTrailerError(error instanceof Error ? error.message : 'The uploaded trailer could not be read from the MOVEAN library.');
       } finally {
         if (active) setTrailerLoading(false);
       }
@@ -331,7 +334,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
         </button>)}
       </div>}
     </section>}
-    {!trailerLoading && !trailerSourceUrl && mediaSources.length === 0 && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">MOVEAN VIDEO LIBRARY</span><h2>No video available</h2><p>No published MOVEAN video has been added for this title yet.</p></div></section>}
+    {!trailerLoading && !trailerSourceUrl && mediaSources.length === 0 && <section className="movean-title-player" style={{ marginTop: 28 }}><div><span className="eyebrow">MOVEAN VIDEO LIBRARY</span><h2>{trailerError ? 'Trailer could not be loaded' : 'No video available'}</h2><p>{trailerError ? `The library lookup failed: ${trailerError}. If you already uploaded this trailer, check that it is published and ready in UFOLOAD, then retry.` : 'No published MOVEAN video has been found for this title. If you uploaded one, the library could not find a matching file.'}</p></div></section>}
     {playbackUrl && <section className="movean-title-player"><div><span className="eyebrow">AVAILABLE ON MOVEAN</span><h2>Watch this title</h2><p>{playbackSourceType === 'embed' ? 'Embedded video player.' : 'Uploaded and published by the MOVEAN team.'}</p></div>{playbackSourceType === 'embed' ? <div className="movean-title-embed"><iframe title={`${title} video player`} src={playbackUrl} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy" /></div> : <UfoHlsPlayer src={playbackUrl} poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} title={title} description={details.overview || undefined} rating={details.vote_average || undefined} genres={details.genres?.map(genre => genre.name)} />}</section>}
     {profile && <section ref={profilePanelRef} className="filmography-panel" aria-live="polite"><div className="filmography-heading"><div><span className="eyebrow">{profile.kind === 'person' ? 'PERSON FILMOGRAPHY' : 'STUDIO LIBRARY'}</span><h2>{profile.name}</h2><p>{profile.kind === 'person' ? 'Biography, career history and screen credits' : 'Studio history, company information and productions'}</p>
 </div><button onClick={() => setProfile(null)} aria-label="Close filmography"><X size={18}/></button></div>
