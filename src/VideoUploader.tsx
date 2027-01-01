@@ -46,14 +46,16 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title, k
         kind,
       }, token);
 
-      const upload = initialized.upload || initialized;
-      uploadId = String(upload.upload_id || upload.uploadId || initialized.upload_id || initialized.uploadId || '');
-      const uploadUrl = String(upload.upload_url || upload.uploadUrl || initialized.upload_url || initialized.uploadUrl || '');
-      const uploadMethod = String(upload.method || initialized.method || 'PUT');
-      const uploadHeaders = (upload.headers || upload.upload_headers || initialized.headers || initialized.upload_headers || {}) as Record<string, string>;
-      if (!uploadId || !uploadUrl) throw new Error('UFOLOAD did not return the upload ID and signed upload URL.');
-      setStatus('Uploading original video directly to UFOLOAD…');
-      await uploadMoveanVideoDirect(uploadUrl, uploadMethod, uploadHeaders, file, percent => {
+      uploadId = String(initialized.upload_id || '');
+      const uploadUrl = String(initialized.url || '');
+      const uploadAuthorization = String(initialized.authorization || '');
+      const chunkSize = Number(initialized.chunk_size || 0);
+      if (!uploadId || !uploadUrl || !uploadAuthorization || !Number.isSafeInteger(chunkSize) || chunkSize < 1) {
+        const receivedFields = Object.keys(initialized || {}).filter(key => !/grant|authorization|token|key|url/i.test(key));
+        throw new Error('UFOLOAD init response is missing required fields (upload_id, url, authorization or chunk_size). Received fields: ' + receivedFields.join(', '));
+      }
+      setStatus('Uploading original video directly to UFOLOAD in verified chunks…');
+      await uploadMoveanVideoDirect(uploadUrl, uploadAuthorization, chunkSize, file, percent => {
         setProgress(percent);
         setStatus('Uploading original video directly to UFOLOAD · ' + percent + '%');
       });
