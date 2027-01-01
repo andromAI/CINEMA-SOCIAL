@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getPicks, getProviders, getTrending, imageUrl, type Provider } from './api';
+import { getPicks, getProviders, getTrending, imageUrl, explainTmdbError, type Provider } from './api';
 import type { MediaItem } from './types';
 
 const moods = [['😄', 'Cheerful', 35], ['🥹', 'Emotional', 18], ['😱', 'On edge', 53], ['🤯', 'Curious', 878], ['🥰', 'Romantic', 10749], ['🔥', 'Pumped', 28]] as const;
@@ -10,15 +10,16 @@ export default function MoodHome({ onOpen }: { onOpen: (m: MediaItem) => void })
   const [picks, setPicks] = useState<MediaItem[]>([]);
   const [title, setTitle] = useState('');
   const [quiz, setQuiz] = useState(false);
+  const [apiError, setApiError] = useState('');
 
   useEffect(() => {
-    getTrending('tv').then(r => setShows(r.map(x => ({ ...x, media_type: 'tv' as const })))).catch(() => undefined);
-    getProviders().then(setProviders).catch(() => undefined);
+    getTrending('tv').then(r => setShows(r.map(x => ({ ...x, media_type: 'tv' as const })))).catch(error => setApiError(explainTmdbError(error)));
+    getProviders().then(setProviders).catch(error => setApiError(explainTmdbError(error)));
   }, []);
 
   const pick = (label: string, query: string) => {
     setTitle(label); setPicks([]);
-    getPicks('movie', query).then(r => { setPicks(r.slice(0, 10)); if (!r.length) setTitle(`${label}: nothing found`); }).catch(() => setTitle('Could not load titles. Try again.'));
+    getPicks('movie', query).then(r => { setPicks(r.slice(0, 10)); if (!r.length) setTitle(`${label}: nothing found`); setApiError(''); }).catch(error => setApiError(explainTmdbError(error)));
   };
   const grid = (items: MediaItem[]) => <div className="mh-grid">{items.map(m => <button className="mh-card" key={m.id} onClick={() => onOpen(m)}>
     <img loading="lazy" src={imageUrl(m.poster_path, 'w342')} alt=""/>
@@ -27,6 +28,7 @@ export default function MoodHome({ onOpen }: { onOpen: (m: MediaItem) => void })
   </button>)}</div>;
 
   return <div className="mh">
+    {apiError && <div className="tmdb-home-diagnostic" role="alert"><b>TMDB connection problem</b><p>{apiError}</p><button onClick={() => { setApiError(''); setShows([]); getTrending('tv').then(r => setShows(r.map(x => ({ ...x, media_type: 'tv' as const })))).catch(error => setApiError(explainTmdbError(error))); }}>Retry connection</button></div>}
     <section className="mh-hero">
       <h1>What are you in the mood for tonight?</h1>
       <button className="mh-cta" aria-expanded={quiz} onClick={() => setQuiz(!quiz)}>Choose your mood</button>
