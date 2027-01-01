@@ -1,10 +1,10 @@
 import type { MediaItem, MediaType } from './types';
 
 const TMDB_PROXY = 'https://ovean-trailer.shabestaniarmia6.workers.dev/api/tmdb';
-const IMAGE = 'https://image.tmdb.org/t/p';
+const TMDB_IMAGE_PROXY = 'https://ovean-trailer.shabestaniarmia6.workers.dev/api/tmdb-image';
 
 export const imageUrl = (path: string | null | undefined, size = 'w500') =>
-  path ? `${IMAGE}/${size}${path}` : '';
+  path ? TMDB_IMAGE_PROXY + '?size=' + encodeURIComponent(size) + '&path=' + encodeURIComponent(path) : '';
 
 export function explainTmdbError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error || 'Unknown error');
