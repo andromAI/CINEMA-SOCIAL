@@ -1191,3 +1191,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .tmdb-diagnostic-actions>a{color:#d9b17e;font-size:11px;font-weight:700;text-decoration:none}
 .tmdb-diagnostic-card>small{display:block;margin-top:25px;padding-top:17px;border-top:1px solid rgba(255,255,255,.08);color:#858e9c;font-size:10px;line-height:1.8}
 @media(max-width:600px){.tmdb-diagnostic-card{margin:28px 0;padding:23px 19px;border-radius:14px}.tmdb-diagnostic-card>p{font-size:12px}}
+
+
+.tmdb-diagnostic-card>p,.tmdb-home-diagnostic>p{white-space:pre-wrap;overflow-wrap:anywhere}
+.tmdb-home-diagnostic{margin:18px 0;padding:16px 18px;border:1px solid rgba(210,115,115,.38);border-radius:12px;background:rgba(95,30,35,.16);color:#e5a2a2}
+.tmdb-home-diagnostic>b{font-size:12px;letter-spacing:.04em}
+.tmdb-home-diagnostic>p{margin:8px 0 12px;color:#d8c5c5;font-size:11px;line-height:1.7}
+.tmdb-home-diagnostic>button{border:1px solid rgba(214,167,108,.38);border-radius:8px;padding:8px 12px;background:#d6a76c16;color:#e2bd8b;font-size:10px;font-weight:700}
