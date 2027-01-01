@@ -325,9 +325,7 @@ export async function uploadMoveanVideoDirect(uploadUrl: string, authorization: 
     const end = Math.min(offset + chunkSize, file.size);
     const chunkUrl = new URL(target.toString());
     chunkUrl.searchParams.set('offset', String(offset));
-    let chunkLoaded = 0;
     await ufoNodeRequest(chunkUrl.toString(), authorization, 'PUT', file.slice(offset, end), loaded => {
-      chunkLoaded = loaded;
       const percent = Math.floor(((offset + Math.min(loaded, end - offset)) / file.size) * 99);
       onProgress(Math.max(0, Math.min(99, percent)));
     });
