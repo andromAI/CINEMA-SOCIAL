@@ -1,3 +1,4 @@
+import TmdbImage from './TmdbImage';
 import { useState } from 'react';
 import { Film } from 'lucide-react';
 import { imageUrl, type CompanyProfile, type PersonProfile, type PersonCredit } from './api';
@@ -16,7 +17,7 @@ function CreditPoster({ path, title }: { path?: string | null; title: string }) 
   const [failed, setFailed] = useState(false);
   const src = path ? imageUrl(path, 'w342') : '';
   if (!src || failed) return <span className="pv-poster-fallback" aria-label={title + ' poster unavailable'}><Film size={23}/><small>POSTER UNAVAILABLE</small></span>;
-  return <img loading="lazy" src={src} alt={title + ' poster'} onError={() => setFailed(true)}/>;
+  return <TmdbImage loading="lazy" src={src} alt={title + ' poster'} onError={() => setFailed(true)}/>;
 }
 
 export default function ProfileView({ person, company, credits, onOpen }: { person: PersonProfile | null; company: CompanyProfile | null; credits: MediaItem[]; onOpen: (c: MediaItem) => void }) {
