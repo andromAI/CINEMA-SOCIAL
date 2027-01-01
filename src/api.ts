@@ -285,29 +285,65 @@ export async function initMoveanVideoUpload(payload: {
   });
 }
 
-export function uploadMoveanVideoDirect(uploadUrl: string, method: string, headers: Record<string, string>, file: File, onProgress: (percent: number) => void): Promise<void> {
+const UFOLOAD_UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024;
+
+function ufoNodeRequest(url: string, authorization: string, method: 'GET' | 'PUT', body?: Blob, onProgress?: (loaded: number) => void): Promise<string> {
   return new Promise((resolve, reject) => {
-    let target: URL;
-    try { target = new URL(uploadUrl); } catch { reject(new Error('UFOLOAD returned an invalid signed upload URL.')); return; }
-    if (target.protocol !== 'https:') { reject(new Error('UFOLOAD upload URL must use HTTPS.')); return; }
     const xhr = new XMLHttpRequest();
-    xhr.open((method || 'PUT').toUpperCase(), target.toString(), true);
-    xhr.timeout = 30 * 60 * 1000;
-    Object.entries(headers || {}).forEach(([name, value]) => {
-      if (!/^(host|content-length|origin|connection|cookie)$/i.test(name)) xhr.setRequestHeader(name, value);
-    });
-    xhr.upload.onprogress = event => {
-      if (event.lengthComputable) onProgress(Math.max(0, Math.min(99, Math.round((event.loaded / event.total) * 99))));
-    };
+    xhr.open(method, url, true);
+    xhr.timeout = 10 * 60 * 1000;
+    xhr.setRequestHeader('Authorization', authorization);
+    if (method === 'PUT') xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+    if (onProgress && method === 'PUT') {
+      xhr.upload.onprogress = event => {
+        if (event.lengthComputable) onProgress(event.loaded);
+      };
+    }
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error('UFOLOAD storage upload failed with HTTP ' + xhr.status + ': ' + (xhr.responseText || '').slice(0, 500)));
+      if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText || '');
+      else reject(new Error('UFOLOAD storage ' + method + ' failed with HTTP ' + xhr.status + ': ' + (xhr.responseText || '').slice(0, 500)));
     };
-    xhr.onerror = () => reject(new Error('UFOLOAD_STORAGE_NETWORK_ERROR: the browser could not reach the signed storage URL.'));
-    xhr.ontimeout = () => reject(new Error('UFOLOAD_STORAGE_TIMEOUT: the direct upload exceeded 30 minutes.'));
+    xhr.onerror = () => reject(new Error('UFOLOAD_STORAGE_NETWORK_ERROR: the browser could not reach the upload node.'));
+    xhr.ontimeout = () => reject(new Error('UFOLOAD_STORAGE_TIMEOUT: a chunk request exceeded 10 minutes.'));
     xhr.onabort = () => reject(new Error('UFOLOAD_STORAGE_UPLOAD_ABORTED.'));
-    xhr.send(file);
+    if (method === 'PUT' && body) xhr.send(body);
+    else xhr.send();
   });
+}
+
+export async function uploadMoveanVideoDirect(uploadUrl: string, authorization: string, serverChunkSize: number, file: File, onProgress: (percent: number) => void): Promise<void> {
+  let target: URL;
+  try { target = new URL(uploadUrl); } catch { throw new Error('UFOLOAD returned an invalid upload-node URL.'); }
+  if (target.protocol !== 'https:') throw new Error('UFOLOAD upload-node URL must use HTTPS.');
+  if (!authorization || !Number.isSafeInteger(serverChunkSize) || serverChunkSize < 1) {
+    throw new Error('UFOLOAD init response is missing its upload grant or chunk size.');
+  }
+
+  const chunkSize = Math.min(UFOLOAD_UPLOAD_CHUNK_BYTES, serverChunkSize);
+  let offset = 0;
+  while (offset < file.size) {
+    const end = Math.min(offset + chunkSize, file.size);
+    const chunkUrl = new URL(target.toString());
+    chunkUrl.searchParams.set('offset', String(offset));
+    let chunkLoaded = 0;
+    await ufoNodeRequest(chunkUrl.toString(), authorization, 'PUT', file.slice(offset, end), loaded => {
+      chunkLoaded = loaded;
+      const percent = Math.floor(((offset + Math.min(loaded, end - offset)) / file.size) * 99);
+      onProgress(Math.max(0, Math.min(99, percent)));
+    });
+    offset = end;
+
+    // Confirm the node's accepted offset after every chunk. This also refreshes
+    // the upload reservation so long transfers do not expire while idle.
+    const stateText = await ufoNodeRequest(target.toString(), authorization, 'GET');
+    let state: { offset?: number };
+    try { state = JSON.parse(stateText) as { offset?: number }; }
+    catch { throw new Error('UFOLOAD upload node returned an unreadable offset response.'); }
+    if (Number(state.offset) !== offset) {
+      throw new Error('UFOLOAD upload offset mismatch: expected ' + offset + ', node reports ' + String(state.offset) + '.');
+    }
+    onProgress(Math.max(0, Math.min(99, Math.floor((offset / file.size) * 99))));
+  }
 }
 
 export async function completeMoveanVideoUpload(uploadId: string, token: string) {
