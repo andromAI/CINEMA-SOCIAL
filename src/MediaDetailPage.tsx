@@ -150,23 +150,47 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     setTrailerSourceUrl('');
     setTrailerLoading(true);
     const loadMediaSources = async () => {
-      const [sources, direct] = await Promise.all([
-        getMoveanMediaSources(item.id, mediaType).catch(() => [] as MoveanMediaSource[]),
-        supabase ? supabase.from('admin_trailer_links').select('url').eq('media_id', item.id).eq('media_type', mediaType).eq('is_published', true).maybeSingle() : Promise.resolve({ data: null, error: null })
-      ]);
-      if (!active) return;
-      const directUrl = direct.data?.url;
-      if (directUrl) {
-        try {
-          const parsed = new URL(directUrl);
-          if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) && /\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) {
-            setTrailerSourceUrl(parsed.toString());
+      // Try the published direct trailer first. Only contact the media Worker
+      // when no usable direct MP4/WebM link is available.
+      let directUrl = '';
+      try {
+        if (supabase) {
+          const { data } = await supabase.from('admin_trailer_links')
+            .select('url')
+            .eq('media_id', item.id)
+            .eq('media_type', mediaType)
+            .eq('is_published', true)
+            .maybeSingle();
+          if (data?.url) {
+            const parsed = new URL(data.url);
+            if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) && /\\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) {
+              directUrl = parsed.toString();
+            }
           }
-        } catch { /* ignore invalid admin trailer URLs */ }
+        }
+      } catch { /* continue to the Worker fallback */ }
+
+      if (!active) return;
+      if (directUrl) {
+        setTrailerSourceUrl(directUrl);
+        setMediaSources([]);
+        setSelectedMediaSource(null);
+        setTrailerLoading(false);
+        return;
       }
-      setMediaSources(sources);
-      setSelectedMediaSource(sources[0] || null);
-      setTrailerLoading(false);
+
+      try {
+        const sources = await getMoveanMediaSources(item.id, mediaType);
+        if (!active) return;
+        setMediaSources(sources);
+        setSelectedMediaSource(sources.find(source => Boolean(source.playerUrl) && (!source.status || source.status === 'ready')) || sources.find(source => Boolean(source.playerUrl)) || null);
+      } catch {
+        if (!active) return;
+        setMediaSources([]);
+        setSelectedMediaSource(null);
+      } finally {
+        if (active) setTrailerLoading(false);
+      }
     };
     void loadMediaSources();
     return () => { active = false; };
