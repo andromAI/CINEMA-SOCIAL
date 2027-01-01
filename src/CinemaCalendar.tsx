@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Film, Globe2, LoaderCircle } from 'lucide-react';
 import TmdbImage from './TmdbImage';
-import { explainTmdbError, getCinemaCalendar, imageUrl } from './api';
+import { explainTmdbError, getCinemaCalendar, getCinemaCalendarDate, imageUrl } from './api';
 import type { CinemaCalendarResult } from './api';
 import type { MediaItem } from './types';
 
@@ -33,6 +33,9 @@ export default function CinemaCalendar({ onOpen }: Props) {
   const [data, setData] = useState<CinemaCalendarResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [selectedItems, setSelectedItems] = useState<MediaItem[]>([]);
+  const [selectedLoading, setSelectedLoading] = useState(false);
+  const [selectedError, setSelectedError] = useState('');
 
   useEffect(() => {
     setYearInput(String(year));
@@ -68,7 +71,16 @@ export default function CinemaCalendar({ onOpen }: Props) {
     return grouped;
   }, [data]);
 
-  const selectedItems = byDate.get(selectedDate) || [];
+  useEffect(() => {
+    let cancelled = false;
+    setSelectedLoading(true);
+    setSelectedError('');
+    getCinemaCalendarDate({ date: selectedDate, type, region })
+      .then(items => { if (!cancelled) setSelectedItems(items); })
+      .catch(reason => { if (!cancelled) { setSelectedItems([]); setSelectedError(explainTmdbError(reason)); } })
+      .finally(() => { if (!cancelled) setSelectedLoading(false); });
+    return () => { cancelled = true; };
+  }, [selectedDate, type, region]);
   const shiftMonth = (amount: number) => {
     const next = new Date(year, month + amount, 1);
     setYear(next.getFullYear());
@@ -127,14 +139,14 @@ export default function CinemaCalendar({ onOpen }: Props) {
       </div>
 
       <aside className="cinema-calendar-day-panel">
-        <div className="cinema-calendar-day-head"><span className="eyebrow">SELECTED DATE</span><h2>{formatDate(selectedDate)}</h2><p>{selectedItems.length} titles on this loaded results page</p></div>
-        {loading ? <div className="cinema-calendar-loading"><LoaderCircle size={20}/> Loading release archive…</div> : error ? <div className="cinema-calendar-error"><b>Calendar could not load</b><p>{error}</p><button onClick={() => setRetryKey(value=>value+1)}>Retry</button></div> : selectedItems.length ? <div className="cinema-calendar-releases">
+        <div className="cinema-calendar-day-head"><span className="eyebrow">SELECTED DATE</span><h2>{formatDate(selectedDate)}</h2><p>{selectedItems.length} titles found for this exact date</p></div>
+        {selectedLoading ? <div className="cinema-calendar-loading"><LoaderCircle size={20}/> Checking this exact date…</div> : selectedError ? <div className="cinema-calendar-error"><b>Date lookup failed</b><p>{selectedError}</p><button onClick={() => setRetryKey(value=>value+1)}>Retry</button></div> : selectedItems.length ? <div className="cinema-calendar-releases">
           {selectedItems.map(item=><button className="cinema-calendar-release" key={item.media_type+'-'+item.id} onClick={()=>onOpen(item)}>
             <span className="cinema-calendar-poster">{item.poster_path?<TmdbImage src={imageUrl(item.poster_path,'w185')} alt={titleOf(item)} loading="lazy"/>:<Film size={19}/>}</span>
             <span className="cinema-calendar-release-copy"><small>{item.media_type==='tv'?'SERIES PREMIERE':'FILM RELEASE'} · {dateOf(item)}</small><b>{titleOf(item)}</b><span>{item.vote_average ? '★ '+item.vote_average.toFixed(1) : 'Rating unavailable'}</span></span>
             <ChevronRight size={15}/>
           </button>)}
-        </div> : <div className="cinema-calendar-empty-day"><CalendarDays size={25}/><b>No titles on this date in the loaded results.</b><span>Try another day or load the next results page.</span></div>}
+        </div> : <div className="cinema-calendar-empty-day"><CalendarDays size={25}/><b>No releases found for this date.</b><span>The selected date was checked directly against the release database.</span></div>}
         <button className="cinema-calendar-today" onClick={() => { const today = new Date(); setYear(today.getFullYear()); setMonth(today.getMonth()); setSelectedDate(isoDate(today.getFullYear(),today.getMonth(),today.getDate())); setPage(1); }}>Jump to today</button>
       </aside>
     </div>
