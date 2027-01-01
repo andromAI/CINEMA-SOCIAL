@@ -1314,3 +1314,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cinema-calendar-search-results b{font-size:10px;line-height:1.35}
 .cinema-calendar-search-results small{font-size:8px;line-height:1.4;color:#d5ad79}
 .cinema-calendar-search-results>button>svg{flex:none;color:#858d9b}
+
+
+/* Collapsible sidebar navigation groups */
+.sidebar-nav-groups{display:flex;flex-direction:column;gap:7px;margin:9px 0 14px}
+.sidebar-nav-group{min-width:0}
+.sidebar-group-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 11px;border:1px solid #ffffff0b;border-radius:8px;background:#ffffff04;color:#8993a2;text-align:left;font:800 9px Manrope,sans-serif;letter-spacing:1.5px;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.sidebar-group-toggle:hover,.sidebar-group-toggle.expanded{border-color:#d5b47735;background:#d5b4770a;color:#d9b77f}
+.sidebar-group-chevron{font-size:15px;line-height:1;transition:transform .2s}
+.sidebar-group-toggle.expanded .sidebar-group-chevron{transform:rotate(180deg)}
+.sidebar-group-items{display:grid;gap:3px;padding:5px 0 2px 5px}
+.sidebar-group-items .nav-item{width:100%}
+.mcu-universe-picker{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.mcu-universe-picker button{white-space:nowrap}
+.mcu-mode-switch{display:flex;flex-wrap:wrap;gap:6px}
+.mcu-other-universe{margin-top:20px;padding:20px;border:1px solid #2b303a;border-radius:14px;background:linear-gradient(145deg,#141923,#10131a)}
+.mcu-other-universe .section-heading{margin-bottom:18px}
+@media(max-width:650px){.sidebar-nav-groups{gap:5px}.sidebar-group-toggle{padding:9px}.mcu-other-universe{padding:13px}.mcu-universe-picker{overflow-x:auto;flex-wrap:nowrap;width:100%;padding-bottom:4px}.mcu-universe-picker button{flex:none}}
