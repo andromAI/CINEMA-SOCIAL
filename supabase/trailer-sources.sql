@@ -16,6 +16,9 @@ create table if not exists public.admin_trailer_links (
 
 alter table public.admin_trailer_links enable row level security;
 
+grant select on public.admin_trailer_links to anon, authenticated;
+grant insert, update, delete on public.admin_trailer_links to authenticated;
+
 drop policy if exists "Public can read published MOVEAN trailers" on public.admin_trailer_links;
 create policy "Public can read published MOVEAN trailers"
 on public.admin_trailer_links for select
