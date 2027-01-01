@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Activity, Film, LayoutDashboard, MessageSquare, Settings, Shield, Users, Plus, Trash2, Save, RefreshCw, ExternalLink, Pencil, Star, Flag, Tags, LifeBuoy, CheckCircle2 } from 'lucide-react';
+import { Activity, Film, LayoutDashboard, MessageSquare, Settings, Shield, Users, Plus, Trash2, Save, RefreshCw, Pencil, Flag, Tags, LifeBuoy, CheckCircle2 } from 'lucide-react';
 import { supabase } from './supabase';
 import { getDetails, imageUrl, searchMedia } from './api';
 import type { MediaItem } from './types';
@@ -20,7 +20,7 @@ const tabs: {id:Tab;label:string;icon:typeof LayoutDashboard}[] = [
 export default function AdminPanel({user}:{user:User}) {
  const [tab,setTab]=useState<Tab>('overview'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [links,setLinks]=useState<LinkRow[]>([]),[profiles,setProfiles]=useState<ProfileRow[]>([]),[comments,setComments]=useState<CommentRow[]>([]),[logs,setLogs]=useState<any[]>([]),[admins,setAdmins]=useState<any[]>([]),[reports,setReports]=useState<ReportRow[]>([]),[categories,setCategories]=useState<CategoryRow[]>([]),[tickets,setTickets]=useState<SupportTicket[]>([]);
- const [title,setTitle]=useState(''),[mediaId,setMediaId]=useState(''),[mediaType,setMediaType]=useState<'movie'|'tv'>('movie'),[url,setUrl]=useState(''),[poster,setPoster]=useState(''),[featured,setFeatured]=useState(true);
+ const [title,setTitle]=useState(''),[mediaId,setMediaId]=useState(''),[mediaType,setMediaType]=useState<'movie'|'tv'>('movie'),[url,setUrl]=useState(''),[poster,setPoster]=useState('');
  const [videoInputMode,setVideoInputMode]=useState<'ufoload'|'link'|'embed'>('ufoload');
  const [embedCode,setEmbedCode]=useState('');
  const [rightsConfirmed,setRightsConfirmed]=useState(false);
@@ -96,8 +96,7 @@ export default function AdminPanel({user}:{user:User}) {
   await load();
   notify('Full video uploaded to UFOLOAD and published in the MOVEAN player.');
  };
- const editTitle=(row:LinkRow)=>{setEditingId(row.id);setTitle(row.title);setMediaId(String(row.media_id));setMediaType(row.media_type);setUrl(row.url);setEmbedCode('');setVideoInputMode(row.source_type==='embed'?'embed':'link');setPoster(row.poster_url||'');setSelectedDetails(null);setTitleResults([]);setFeatured(row.is_featured);setTab('titles');window.scrollTo({top:0,behavior:'smooth'});};
- const toggleFeatured=async(row:LinkRow)=>{if(!supabase)return;const {error}=await supabase.from('admin_media_links').update({is_featured:!row.is_featured}).eq('id',row.id);if(error)return notify(error.message);await audit('toggle_featured',row.title,{featured:!row.is_featured});await load();};
+ const editTitle=(row:LinkRow)=>{setEditingId(row.id);setTitle(row.title);setMediaId(String(row.media_id));setMediaType(row.media_type);setUrl(row.url);setEmbedCode('');setVideoInputMode(row.source_type==='embed'?'embed':'link');setPoster(row.poster_url||'');setSelectedDetails(null);setTitleResults([]);setTab('titles');window.scrollTo({top:0,behavior:'smooth'});};
  const removeTitle=async(row:LinkRow)=>{if(!supabase)return;if(!confirm('Remove this homepage link?'))return;const {error}=await supabase?.from('admin_media_links').delete().eq('id',row.id);if(error)return notify(error.message);await audit('delete_media_link',row.title,{id:row.id});await load();};
  const suspend=async(p:ProfileRow)=>{if(!supabase)return;const next=!p.is_suspended;const {error}=await supabase?.from('profiles').update({is_suspended:next}).eq('id',p.id);if(error)return notify(error.message);await audit(next?'suspend_user':'restore_user',p.email||p.id);await load();};
  const removeComment=async(c:CommentRow)=>{if(!supabase)return;if(!confirm('Delete this comment?'))return;const {error}=await supabase?.from('movie_comments').delete().eq('id',c.id);if(error)return notify(error.message);await audit('delete_comment',c.id,{author:c.author_name});await load();};
