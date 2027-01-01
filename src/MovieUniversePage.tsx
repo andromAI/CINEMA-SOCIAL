@@ -2,7 +2,7 @@ import TmdbImage from './TmdbImage';
 import { useEffect, useMemo, useState } from 'react';
 import { BookmarkPlus, Clapperboard, Compass, Film, Sparkles, ArrowUpRight, Check, Circle, GitBranch, Layers3, Orbit, Search, X } from 'lucide-react';
 import { getDetails, getSimilarTitles, imageUrl } from './api';
-import type { MediaItem } from './types';
+import type { MediaItem, MediaType } from './types';
 
 type Props = { watchlist: MediaItem[]; onOpen: (item: MediaItem) => void; onSave: (item: MediaItem) => void };
 type TimelineEntry = { title: string; year: string; id: number; phase: number; type?: 'tv' };
@@ -64,7 +64,8 @@ const graphNodes = [
 const graphEdges = [['shield','cap'],['cap','tony'],['tony','avengers'],['avengers','thor'],['thor','guardians'],['avengers','wanda'],['wanda','strange'],['tony','spider'],['strange','guardians'],['cap','spider'],['tony','wanda']];
 const phases = [1,2,3,4];
 const HobbitIds = { first:  49051, second: 57158, third: 122917 };
-const universeOptions = [
+type UniverseTitle = [title: string, id: number, type: MediaType];
+const universeOptions: { id: string; label: string; title: string; description: string; titles: UniverseTitle[] }[] = [
  {id:'marvel',label:'Marvel',title:'MCU Universe',description:'Explore the Marvel Cinematic Universe through its story timeline, character connections and essential milestones.',titles:[]},
  {id:'dc',label:'DC',title:'DC Universe',description:'Explore the worlds and stories of DC films.',titles:[['Man of Steel',49521,'movie'],['Batman v Superman: Dawn of Justice',209112,'movie'],['Wonder Woman',297762,'movie'],['Aquaman',297802,'movie'],['The Batman',414906,'movie'],['The Suicide Squad',436969,'movie']]},
  {id:'star-wars',label:'Star Wars',title:'Star Wars Universe',description:'Travel through the Skywalker saga and the wider Star Wars galaxy.',titles:[['Star Wars',11,'movie'],['The Empire Strikes Back',1891,'movie'],['Return of the Jedi',1892,'movie'],['The Force Awakens',140607,'movie'],['The Last Jedi',181808,'movie'],['The Rise of Skywalker',181812,'movie']]},
@@ -92,7 +93,7 @@ export default function MovieUniversePage({watchlist,onOpen,onSave}:Props) {
  const openEntry=(entry:TimelineEntry)=>onOpen({id:entry.id,title:entry.title,media_type:entry.type||'movie',poster_path:posterMap[String(entry.id)]||null,vote_average:0,overview:'Marvel Cinematic Universe timeline title.',release_date:''} as MediaItem);
  useEffect(()=>{let alive=true;const load=async()=>{const found:Record<string,string>={};for(let i=0;i<mcuTimeline.length;i+=5){const chunk=mcuTimeline.slice(i,i+5);const rows=await Promise.all(chunk.map(async entry=>{try{const d=await getDetails(entry.id,entry.type||'movie');return [String(entry.id),d.poster_path||''] as const}catch{return [String(entry.id),''] as const}}));rows.forEach(([id,path])=>{if(path)found[id]=path});if(alive)setPosterMap(old=>({...old,...found}));}};void load();return()=>{alive=false}},[]);
  useEffect(()=>{try{localStorage.setItem('movean-mcu-watched',JSON.stringify(watched))}catch{}},[watched]);
- useEffect(()=>{const selectedUniverseConfig=universeOptions.find(x=>x.id===selectedUniverse);if(!selectedUniverseConfig||selectedUniverse==='marvel'){setUniverseItems([]);return}let alive=true;setUniverseLoading(true);Promise.all(selectedUniverseConfig.titles.map(async ([title,id,type])=>{try{const details=await getDetails(Number(id),String(type));return {...details,title:details.title||String(title),media_type:String(type)} as MediaItem}catch{return {id:Number(id),title:String(title),media_type:String(type),poster_path:null,vote_average:0,overview:'',release_date:''} as MediaItem}})).then(items=>{if(alive)setUniverseItems(items)}).finally(()=>{if(alive)setUniverseLoading(false)});return()=>{alive=false}},[selectedUniverse]);
+ useEffect(()=>{const selectedUniverseConfig=universeOptions.find(x=>x.id===selectedUniverse);if(!selectedUniverseConfig||selectedUniverse==='marvel'){setUniverseItems([]);return}let alive=true;setUniverseLoading(true);Promise.all(selectedUniverseConfig.titles.map(async ([title,id,type])=>{try{const details=await getDetails(id,type);return {...details,title:details.title||String(title),media_type:type} as MediaItem}catch{return {id:Number(id),title:String(title),media_type:String(type),poster_path:null,vote_average:0,overview:'',release_date:''} as MediaItem}})).then(items=>{if(alive)setUniverseItems(items)}).finally(()=>{if(alive)setUniverseLoading(false)});return()=>{alive=false}},[selectedUniverse]);
 
  useEffect(()=>{let alive=true;if(!seeds.length){setRecommendations([]);return}setLoading(true);setMessage('');Promise.all(seeds.map(item=>getSimilarTitles(item).catch(()=>[] as MediaItem[]))).then(groups=>{if(!alive)return;const seen=new Set(seeds.map(x=>x.media_type+'-'+x.id));const merged=groups.flat().filter(x=>{const k=x.media_type+'-'+x.id;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>(b.vote_average||0)-(a.vote_average||0)).slice(0,18);setRecommendations(merged);if(!merged.length)setMessage('No recommendations found yet. Add more titles to your Watchlist.')}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false}},[seeds]);
  const selected=graphNodes.find(x=>x.id===selectedNode)||graphNodes[3];
