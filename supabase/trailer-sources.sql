@@ -6,6 +6,7 @@ create table if not exists public.admin_trailer_links (
   media_type text not null check (media_type in ('movie','tv')),
   title text not null,
   url text not null check (url ~* '^https://'),
+  source_type text not null default 'video' check (source_type in ('video','embed')),
   poster_url text,
   is_published boolean not null default true,
   created_by uuid references auth.users(id) on delete set null,
@@ -34,3 +35,6 @@ with check (public.is_movean_admin());
 
 create index if not exists admin_trailer_links_media_idx
 on public.admin_trailer_links (media_type, media_id);
+
+-- Keep existing installations compatible with link and HTML embed trailer sources.
+alter table public.admin_trailer_links add column if not exists source_type text not null default 'video' check (source_type in ('video','embed'));
