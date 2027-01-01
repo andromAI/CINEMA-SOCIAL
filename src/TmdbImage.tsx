@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ImgHTMLAttributes, SyntheticEvent } from 'react';
 
 const WORKER = 'https://ovean-trailer.shabestaniarmia6.workers.dev/api/tmdb-image';
@@ -17,6 +17,7 @@ export default function TmdbImage(props: ImgHTMLAttributes<HTMLImageElement>) {
   const { src, onError, ...rest } = props;
   const [usingFallback, setUsingFallback] = useState(false);
   const [failed, setFailed] = useState(false);
+  useEffect(() => { setUsingFallback(false); setFailed(false); }, [src]);
   const fallback = typeof src === 'string' ? workerFallback(src) : null;
   const handleError = (event: SyntheticEvent<HTMLImageElement>) => {
     if (!usingFallback && fallback) {
@@ -24,8 +25,8 @@ export default function TmdbImage(props: ImgHTMLAttributes<HTMLImageElement>) {
       event.currentTarget.src = fallback;
       return;
     }
-    setFailed(true);
-    onError?.(event);
+    if (onError) onError(event);
+    else setFailed(true);
   };
   if (failed) return null;
   return <img {...rest} src={usingFallback && fallback ? fallback : src} onError={handleError} />;
