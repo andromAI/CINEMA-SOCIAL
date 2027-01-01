@@ -1,7 +1,6 @@
 import type { MediaItem, MediaType } from './types';
 
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
-const BASE = 'https://api.themoviedb.org/3';
+const TMDB_PROXY = 'https://ovean-trailer.shabestaniarmia6.workers.dev/api/tmdb';
 const IMAGE = 'https://image.tmdb.org/t/p';
 
 export const imageUrl = (path: string | null | undefined, size = 'w500') =>
@@ -9,7 +8,7 @@ export const imageUrl = (path: string | null | undefined, size = 'w500') =>
 
 export function explainTmdbError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error || 'Unknown error');
-  if (raw.includes('TMDB_KEY_MISSING')) return 'TMDB access token is missing. Check VITE_TMDB_API_KEY in the build configuration, then rebuild.';
+  if (raw.includes('TMDB_PROXY_NOT_CONFIGURED')) return 'The Cloudflare TMDB proxy is deployed but its TMDB_API_KEY secret is missing.';
   if (raw.includes('TMDB_401')) return 'TMDB rejected the access token (HTTP 401). The token may be invalid, expired or copied incorrectly.';
   if (raw.includes('TMDB_403')) return 'TMDB denied access (HTTP 403). Check API permissions and whether the request is blocked.';
   if (raw.includes('TMDB_404')) return 'TMDB could not find this title (HTTP 404). Check the title ID and media type.';
@@ -20,12 +19,11 @@ export function explainTmdbError(error: unknown): string {
 }
 
 async function tmdb<T>(path: string): Promise<T> {
-  if (!API_KEY) throw new Error('TMDB_KEY_MISSING');
   let response: Response;
   try {
-    response = await fetch(`${BASE}${path}`, {
-      headers: { Authorization: `Bearer ${API_KEY}`, accept: 'application/json' },
-      signal: AbortSignal.timeout(18000),
+    response = await fetch(`${TMDB_PROXY}?path=${encodeURIComponent(path)}`, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(20000),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -33,7 +31,7 @@ async function tmdb<T>(path: string): Promise<T> {
   }
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
-    throw new Error(`TMDB_${response.status}: ${detail.slice(0,240)}`);
+    throw new Error(`TMDB_${response.status}: ${detail.slice(0,500)}`);
   }
   return response.json() as Promise<T>;
 }
