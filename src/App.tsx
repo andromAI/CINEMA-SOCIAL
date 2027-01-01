@@ -3,7 +3,7 @@ import MoodHome from './MoodHome';
 import AdminPanel from './AdminPanel';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, Bot, Clapperboard, Compass, Film, Home, MessageCircle, Plus, Search, Sparkles, Users, X, LogOut, UserRound, Shield, BookOpen, LifeBuoy } from 'lucide-react';
+import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, CalendarDays, Bot, Clapperboard, Compass, Film, Home, MessageCircle, Plus, Search, Sparkles, Users, X, LogOut, UserRound, Shield, BookOpen, LifeBuoy } from 'lucide-react';
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
 import PeopleStudiosPage from './PeopleStudiosPage';
@@ -14,6 +14,7 @@ import { CommunityPage, MessagesPage } from './SocialPages';
 import SocialNetworkPage from './SocialNetworkPage';
 import MovieUniversePage from './MovieUniversePage';
 import ViewedPage from './ViewedPage';
+import CinemaCalendar from './CinemaCalendar';
 import AccountSettings from './AccountSettings';
 import HelpSupportPage from './HelpSupportPage';
 import { getLanguage, translate } from './i18n';
@@ -32,7 +33,7 @@ const demoTrending: MediaItem[] = [
 
 const titleOf = (item: MediaItem) => item.title || item.name || 'Untitled';
 const fallbackPoster = (item: MediaItem) => item.media_type === 'tv' ? 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600' : 'https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600';
-type Page = 'Home' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Movie Universe' | 'Watch' | 'Watchlist' | 'Viewed' | 'Communities' | 'Explore' | 'Messages' | 'Profile' | 'Admin' | 'Help' | 'Support';
+type Page = 'Home' | 'Cinema Calendar' | 'People & Studios' | 'MOVEAN AI' | 'Discover' | 'Cinema Lab' | 'Movie Universe' | 'Watch' | 'Watchlist' | 'Viewed' | 'Communities' | 'Explore' | 'Messages' | 'Profile' | 'Admin' | 'Help' | 'Support';
 
 export default function App() {
   const [active, setActive] = useState<Page>('Home');
@@ -190,7 +191,7 @@ export default function App() {
   }, [recentSearches]);
 
   const nav = [
-    { label: 'Home' as Page, icon: Home }, { label: 'People & Studios' as Page, icon: UserRound }, { label: 'MOVEAN AI' as Page, icon: Bot }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles }, { label: 'Movie Universe' as Page, icon: Clapperboard },
+    { label: 'Home' as Page, icon: Home }, { label: 'Cinema Calendar' as Page, icon: CalendarDays }, { label: 'People & Studios' as Page, icon: UserRound }, { label: 'MOVEAN AI' as Page, icon: Bot }, { label: 'Discover' as Page, icon: Compass }, { label: 'Cinema Lab' as Page, icon: Sparkles }, { label: 'Movie Universe' as Page, icon: Clapperboard },
     { label: 'Explore' as Page, icon: Users }, { label: 'Watch' as Page, icon: Clapperboard }, { label: 'Watchlist' as Page, icon: Bookmark }, { label: 'Viewed' as Page, icon: Clock3 },
     { label: 'Messages' as Page, icon: MessageCircle }, { label: 'Profile' as Page, icon: UserRound }, { label: 'Help' as Page, icon: BookOpen }, { label: 'Support' as Page, icon: LifeBuoy }, ...(isAdmin ? [{ label: 'Admin' as Page, icon: Shield }] : []),
   ];
@@ -231,7 +232,7 @@ export default function App() {
     setProfileBusy(false);
     setNotice(error ? 'ذخیره پروفایل انجام نشد؛ SQL را بررسی کن.' : 'پروفایل ذخیره شد.');
   };
-  const pageTitle = active === 'People & Studios' ? translate('People & Studios', language) : active === 'MOVEAN AI' ? 'MOVEAN AI' : active === 'Discover' ? translate('Discover', language) : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Movie Universe' ? translate('Movie Universe', language) : active === 'Watch' ? translate('Watch', language) : active === 'Watchlist' ? translate('Your watchlist', language) : active === 'Viewed' ? translate('Viewed', language) : active === 'Communities' ? translate('Your communities', language) : active === 'Explore' ? translate('Explore', language) : active === 'Messages' ? translate('Messages', language) : active === 'Help' ? 'Help Center' : active === 'Support' ? 'Support' : translate('Your profile', language);
+  const pageTitle = active === 'Cinema Calendar' ? 'Cinema Calendar' : active === 'People & Studios' ? translate('People & Studios', language) : active === 'MOVEAN AI' ? 'MOVEAN AI' : active === 'Discover' ? translate('Discover', language) : active === 'Cinema Lab' ? 'Cinema Lab' : active === 'Movie Universe' ? translate('Movie Universe', language) : active === 'Watch' ? translate('Watch', language) : active === 'Watchlist' ? translate('Your watchlist', language) : active === 'Viewed' ? translate('Viewed', language) : active === 'Communities' ? translate('Your communities', language) : active === 'Explore' ? translate('Explore', language) : active === 'Messages' ? translate('Messages', language) : active === 'Help' ? 'Help Center' : active === 'Support' ? 'Support' : translate('Your profile', language);
 
   return <div className={active === 'Watch' ? 'app-shell watch-mode' + (mobileMenuOpen ? ' watch-sidebar-open' : '') : 'app-shell'}>
     {mobileMenuOpen && <button className="mobile-menu-backdrop" aria-label="Close navigation menu" onClick={() => setMobileMenuOpen(false)}/>}
@@ -254,6 +255,7 @@ export default function App() {
 
       {user && !query && active === 'Home' ? <MoodHome onOpen={openMedia}/> : null}
 
+      {user && !query && active === 'Cinema Calendar' ? <CinemaCalendar onOpen={openMedia}/> : null}
       {!query && active === 'People & Studios' ? <PeopleStudiosPage onOpenMedia={openMedia}/> : null}
       {user && !query && active === 'MOVEAN AI' ? <MoveanAI user={user}/> : null}
 
