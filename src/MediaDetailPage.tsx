@@ -41,6 +41,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
   const [trailerLoading, setTrailerLoading] = useState(true);
   const [trailerError, setTrailerError] = useState('');
   const [trailerSourceUrl, setTrailerSourceUrl] = useState('');
+  const [trailerSourceType, setTrailerSourceType] = useState<'video' | 'embed'>('video');
   const [externalRatings, setExternalRatings] = useState<ExternalRating[]>([]);
   const [body, setBody] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -149,6 +150,7 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
     setMediaSources([]);
     setSelectedMediaSource(null);
     setTrailerSourceUrl('');
+    setTrailerSourceType('video');
     setTrailerLoading(true);
     setTrailerError('');
     const loadMediaSources = async () => {
@@ -158,15 +160,18 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
       try {
         if (supabase) {
           const { data } = await supabase.from('admin_trailer_links')
-            .select('url')
+            .select('url,source_type')
             .eq('media_id', item.id)
             .eq('media_type', mediaType)
             .eq('is_published', true)
             .maybeSingle();
           if (data?.url) {
             const parsed = new URL(data.url);
-            if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) && /\.(mp4|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search)) {
+            const sourceType = data.source_type === 'embed' ? 'embed' : 'video';
+            if (parsed.protocol === 'https:' && !isYoutubeHost(parsed.hostname) &&
+              (sourceType === 'embed' || /\.(mp4|m4v|webm|ogv)(?:$|[?#])/i.test(parsed.pathname + parsed.search))) {
               directUrl = parsed.toString();
+              setTrailerSourceType(sourceType);
             }
           }
         }
@@ -324,7 +329,9 @@ export default function MediaDetailPage({ item, user, onBack, onNotice, onToggle
         <p>Videos play through MOVEAN's independent player. YouTube is not used.</p>
       </div>
       {trailerSourceUrl
-        ? <video className="movean-trailer-basic-player" controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={trailerSourceUrl}>Your browser does not support HTML video.</video>
+        ? trailerSourceType === 'embed'
+          ? <div className="movean-trailer-embed"><iframe title={title + ' trailer'} src={trailerSourceUrl} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"/></div>
+          : <video className="movean-trailer-basic-player" controls playsInline preload="metadata" poster={imageUrl(details.backdrop_path,'w1280') || imageUrl(details.poster_path,'w500')} src={trailerSourceUrl}>Your browser does not support HTML video.</video>
         : selectedMediaSource && <div className="movean-trailer-embed"><iframe title={selectedMediaSource.name || title + ' trailer'} src={selectedMediaSource.playerUrl} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"/></div>}
       {mediaSources.length > 1 && <div aria-label="Available MOVEAN videos" style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:18}}>
         {mediaSources.map((source,index)=><button type="button" key={source.id} onClick={()=>{setSelectedMediaSource(source);setTrailerSourceUrl('');}} aria-pressed={selectedMediaSource?.id===source.id} style={{display:'flex',flexDirection:'column',alignItems:'flex-start',gap:5,padding:'11px 14px',borderRadius:12,border:selectedMediaSource?.id===source.id?'1px solid #d6b477':'1px solid rgba(255,255,255,.13)',background:selectedMediaSource?.id===source.id?'rgba(214,180,119,.13)':'rgba(255,255,255,.04)',color:'inherit',cursor:'pointer',textAlign:'left',maxWidth:260}}>
