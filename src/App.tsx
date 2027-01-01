@@ -1,5 +1,5 @@
 import MoodHome from './MoodHome';
-import AdminPanel, { FeaturedHomepageLinks } from './AdminPanel';
+import AdminPanel from './AdminPanel';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, Bot, Clapperboard, Compass, Film, Home, MessageCircle, Plus, Search, Sparkles, Star, Users, X, LogOut, UserRound, Shield, BookOpen, LifeBuoy } from 'lucide-react';
@@ -247,7 +247,6 @@ export default function App() {
 
       {!user && active === 'Home' && !query ? <>
         <MoodHome onOpen={openMedia}/>
-        <FeaturedHomepageLinks/>
       </> : null}
 
       {user && query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">MOVEAN GLOBAL SEARCH</span><h1>Results for “{query}”</h1><p>Films, series, actors and production companies — including close matches.</p></div><span className="muted">{searching ? 'Searching…' : `${results.length+peopleResults.length+companyResults.length} results`}</span></div><h2 className="search-group-title">Films &amp; series</h2><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => openMedia(item)}/>)}</div><h2 className="search-group-title">Actors &amp; filmmakers</h2><div className="directory-search-grid">{peopleResults.map(person=><button key={person.id} onClick={()=>{setActive('People & Studios');setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{person.profile_path?<img src={imageUrl(person.profile_path,'w185')} alt=""/>:<UserRound size={22}/>}</span><b>{person.name}</b><small>{person.known_for_department||'Film professional'}</small></button>)}</div><h2 className="search-group-title">Production companies</h2><div className="directory-search-grid">{companyResults.map(company=><button key={company.id} onClick={()=>{setActive('People & Studios');setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{company.logo_path?<img src={imageUrl(company.logo_path,'w185')} alt=""/>:<Film size={22}/>}</span><b>{company.name}</b><small>{company.origin_country||'Production company'}</small></button>)}</div>{!searching&&!results.length&&!peopleResults.length&&!companyResults.length&&<div className="empty-state">No close matches found. Try a shorter title or another spelling.</div>}</section> : null}
