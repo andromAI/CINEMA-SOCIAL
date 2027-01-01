@@ -10,9 +10,10 @@ type Props = {
   mediaId: number;
   mediaType: MediaType;
   title: string;
+  kind?: 'movie' | 'trailer';
 };
 
-export default function VideoUploader({ onUploaded, mediaId, mediaType, title }: Props) {
+export default function VideoUploader({ onUploaded, mediaId, mediaType, title, kind = 'movie' }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const ffmpegRef = useRef<FFmpeg | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,6 +74,7 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
         type: mediaType,
         id: mediaId,
         rightsConfirmed: true,
+        kind,
       }, token);
       if (!uploaded.playerUrl) throw new Error('UFOLOAD accepted the file but did not return a player ID. Check the UFOLOAD file response.');
       setProgress(95);
@@ -99,7 +101,7 @@ export default function VideoUploader({ onUploaded, mediaId, mediaType, title }:
   };
 
   return <div className="movean-video-uploader">
-    <div className="movean-video-uploader-head"><div><b>Upload video to UFOLOAD</b><small>Compress locally to MP4 · H.264, then upload directly to UFOLOAD</small></div><span>720p / 480p</span></div>
+    <div className="movean-video-uploader-head"><div><b>{kind === 'trailer' ? 'Upload trailer to UFOLOAD' : 'Upload full video to UFOLOAD'}</b><small>Compress locally to MP4 · H.264, then upload directly to UFOLOAD</small></div><span>720p / 480p</span></div>
     <div className="movean-video-uploader-controls">
       <select value={quality} disabled={busy} onChange={e=>setQuality(e.target.value as '720'|'480')} aria-label="Compression quality"><option value="720">720p · balanced</option><option value="480">480p · smaller file</option></select>
       <button type="button" disabled={busy} onClick={()=>inputRef.current?.click()}>{busy ? 'Processing…' : 'Choose video'}</button>
