@@ -1294,3 +1294,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cinema-calendar-disclaimer{margin:14px 2px;color:#737c8a;font-size:9px;line-height:1.7}
 @media(max-width:1050px){.cinema-calendar-layout{grid-template-columns:minmax(0,1fr)}.cinema-calendar-day-panel{display:grid;grid-template-columns:1fr}.cinema-calendar-releases{max-height:420px}}
 @media(max-width:650px){.cinema-calendar-page{padding-top:17px}.cinema-calendar-hero{gap:13px;padding:20px 16px;border-radius:13px}.cinema-calendar-orbit{width:48px;height:48px;border-radius:13px}.cinema-calendar-orbit svg{width:24px}.cinema-calendar-hero-copy h1{font-size:27px}.cinema-calendar-hero-copy p{font-size:10px}.cinema-calendar-stamp{width:57px;height:57px}.cinema-calendar-stamp b{font-size:17px}.cinema-calendar-stamp span{font-size:6px}.cinema-calendar-toolbar{padding:11px;gap:12px}.cinema-calendar-period{gap:5px;width:100%;justify-content:space-between}.cinema-calendar-period label{min-width:0;flex:1}.cinema-calendar-period input{width:100%}.cinema-calendar-period select{width:100%;min-width:0}.cinema-calendar-arrow{flex:none}.cinema-calendar-filters{width:100%}.cinema-calendar-filters label{flex:1;min-width:0}.cinema-calendar-filters select{width:100%;max-width:none;font-size:9px}.cinema-calendar-month-heading{padding:16px 13px 13px}.cinema-calendar-month-heading h2{font-size:21px}.cinema-calendar-weekdays,.cinema-calendar-grid{gap:3px;padding-left:7px;padding-right:7px}.cinema-calendar-weekdays span{font-size:7px}.cinema-calendar-day{min-height:62px;padding:6px 4px;gap:4px}.cinema-calendar-day>b{font-size:10px}.cinema-calendar-day>span{font-size:6px}.cinema-calendar-day>i small{width:12px;height:12px;font-size:6px}.cinema-calendar-empty{min-height:62px}.cinema-calendar-month-foot{padding:10px;font-size:7px}.cinema-calendar-pagination{padding:10px 8px}.cinema-calendar-pagination button{padding:7px;font-size:8px}.cinema-calendar-pagination span{font-size:8px}.cinema-calendar-day-head{padding:15px}.cinema-calendar-day-head h2{font-size:16px}}
+
+
+.cinema-calendar-search{margin:0 0 16px;padding:16px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#141923,#10131a)}
+.cinema-calendar-search-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:#d5ad79}
+.cinema-calendar-search-heading>div{display:grid;gap:3px}
+.cinema-calendar-search-heading b{font-size:11px;color:#eee}
+.cinema-calendar-search-heading span{font-size:9px;color:#8992a0}
+.cinema-calendar-search>input{width:100%;height:40px;padding:0 13px;border:1px solid #343945;border-radius:8px;background:#191e28;color:#f0f1f4;font-size:11px;outline:none}
+.cinema-calendar-search>input:focus{border-color:#d5ad79;box-shadow:0 0 0 2px #d5ad791c}
+.cinema-calendar-search-status{padding:12px 2px 2px;color:#9aa2af;font-size:9px}
+.cinema-calendar-search-status.error{color:#e6a18f}
+.cinema-calendar-search-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:7px;margin-top:12px}
+.cinema-calendar-search-results>button{display:flex;align-items:center;gap:9px;min-width:0;padding:8px;border:1px solid #ffffff12;border-radius:8px;background:#ffffff05;color:#eee;text-align:left}
+.cinema-calendar-search-results>button:hover{border-color:#d5ad7977;background:#d5ad790c}
+.cinema-calendar-search-poster{width:34px;height:49px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:4px;background:#202631;color:#d5ad79}
+.cinema-calendar-search-poster img{width:100%;height:100%;object-fit:cover}
+.cinema-calendar-search-results>button>span:nth-child(2){display:grid;gap:5px;min-width:0;flex:1}
+.cinema-calendar-search-results b{font-size:10px;line-height:1.35}
+.cinema-calendar-search-results small{font-size:8px;line-height:1.4;color:#d5ad79}
+.cinema-calendar-search-results>button>svg{flex:none;color:#858d9b}
