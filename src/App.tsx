@@ -2,7 +2,7 @@ import MoodHome from './MoodHome';
 import AdminPanel, { FeaturedHomepageLinks } from './AdminPanel';
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, Bot, Clapperboard, Compass, Film, Heart, Home, MessageCircle, Plus, Search, Send, Sparkles, Star, Users, X, LogOut, UserRound, Shield, BookOpen, LifeBuoy } from 'lucide-react';
+import { ArrowUpRight, Menu, Bell, Bookmark, Clock3, Bot, Clapperboard, Compass, Film, Home, MessageCircle, Plus, Search, Sparkles, Star, Users, X, LogOut, UserRound, Shield, BookOpen, LifeBuoy } from 'lucide-react';
 import AuthModal from './AuthModal';
 import MediaDetailPage from './MediaDetailPage';
 import PeopleStudiosPage from './PeopleStudiosPage';
@@ -17,7 +17,7 @@ import AccountSettings from './AccountSettings';
 import HelpSupportPage from './HelpSupportPage';
 import { getLanguage, translate } from './i18n';
 import { supabase } from './supabase';
-import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, searchMedia, searchPeople, searchCompanies, type PersonProfile, type CompanyProfile } from './api';
+import { discoverCatalog, getGenres, getNowPlaying, getTrending, imageUrl, explainTmdbError, searchMedia, searchPeople, searchCompanies, type PersonProfile, type CompanyProfile } from './api';
 import type { Genre } from './api';
 import type { MediaItem } from './types';
 
@@ -44,7 +44,6 @@ export default function App() {
   const [menuQuery, setMenuQuery] = useState('');
   const [peopleResults, setPeopleResults] = useState<PersonProfile[]>([]);
   const [companyResults, setCompanyResults] = useState<CompanyProfile[]>([]);
-  const [requestedProfile, setRequestedProfile] = useState<{kind:'person'|'company';id:number;name:string}|null>(null);
   const [results, setResults] = useState<MediaItem[]>([]);
   const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<MediaItem | null>(null);
@@ -161,7 +160,7 @@ export default function App() {
           setCatalogPages(Math.min(data.total_pages || 1, 500));
           setCatalogTotal(data.total_results || 0);
         })
-        .catch(() => { if (!cancelled) setNotice('Could not load the TMDB catalog. Check the TMDB access token and try again.'); })
+        .catch(error => { if (!cancelled) setNotice(explainTmdbError(error)); })
         .finally(() => { if (!cancelled) setCatalogLoading(false); });
     }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
@@ -251,7 +250,7 @@ export default function App() {
         <FeaturedHomepageLinks/>
       </> : null}
 
-      {user && query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">MOVEAN GLOBAL SEARCH</span><h1>Results for “{query}”</h1><p>Films, series, actors and production companies — including close matches.</p></div><span className="muted">{searching ? 'Searching…' : `${results.length+peopleResults.length+companyResults.length} results`}</span></div><h2 className="search-group-title">Films &amp; series</h2><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => openMedia(item)}/>)}</div><h2 className="search-group-title">Actors &amp; filmmakers</h2><div className="directory-search-grid">{peopleResults.map(person=><button key={person.id} onClick={()=>{setRequestedProfile({kind:'person',id:person.id,name:person.name});setActive('Home');setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{person.profile_path?<img src={imageUrl(person.profile_path,'w185')} alt=""/>:<UserRound size={22}/>}</span><b>{person.name}</b><small>{person.known_for_department||'Film professional'}</small></button>)}</div><h2 className="search-group-title">Production companies</h2><div className="directory-search-grid">{companyResults.map(company=><button key={company.id} onClick={()=>{setRequestedProfile({kind:'company',id:company.id,name:company.name});setActive('Home');setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{company.logo_path?<img src={imageUrl(company.logo_path,'w185')} alt=""/>:<Film size={22}/>}</span><b>{company.name}</b><small>{company.origin_country||'Production company'}</small></button>)}</div>{!searching&&!results.length&&!peopleResults.length&&!companyResults.length&&<div className="empty-state">No close matches found. Try a shorter title or another spelling.</div>}</section> : null}
+      {user && query ? <section className="search-results"><div className="section-heading"><div><span className="eyebrow">MOVEAN GLOBAL SEARCH</span><h1>Results for “{query}”</h1><p>Films, series, actors and production companies — including close matches.</p></div><span className="muted">{searching ? 'Searching…' : `${results.length+peopleResults.length+companyResults.length} results`}</span></div><h2 className="search-group-title">Films &amp; series</h2><div className="poster-grid">{results.map(item => <MediaCard key={`${item.media_type}-${item.id}`} item={item} onClick={() => openMedia(item)}/>)}</div><h2 className="search-group-title">Actors &amp; filmmakers</h2><div className="directory-search-grid">{peopleResults.map(person=><button key={person.id} onClick={()=>{setActive('People & Studios');setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{person.profile_path?<img src={imageUrl(person.profile_path,'w185')} alt=""/>:<UserRound size={22}/>}</span><b>{person.name}</b><small>{person.known_for_department||'Film professional'}</small></button>)}</div><h2 className="search-group-title">Production companies</h2><div className="directory-search-grid">{companyResults.map(company=><button key={company.id} onClick={()=>{setActive('People & Studios');setQuery('');setMobileMenuOpen(false);}}><span className="directory-avatar">{company.logo_path?<img src={imageUrl(company.logo_path,'w185')} alt=""/>:<Film size={22}/>}</span><b>{company.name}</b><small>{company.origin_country||'Production company'}</small></button>)}</div>{!searching&&!results.length&&!peopleResults.length&&!companyResults.length&&<div className="empty-state">No close matches found. Try a shorter title or another spelling.</div>}</section> : null}
 
       {user && !query && active === 'Home' ? <MoodHome onOpen={openMedia}/> : null}
 
