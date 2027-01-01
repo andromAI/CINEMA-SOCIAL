@@ -282,3 +282,66 @@ export async function getSimilarTitles(item: MediaItem): Promise<MediaItem[]> {
   const data = await tmdb<{ results: MediaItem[] }>(`/${type}/${item.id}/recommendations?language=en-US&page=1`);
   return data.results.slice(0, 12).map(title => ({ ...title, media_type: type }));
 }
+
+
+export type CinemaCalendarFilters = {
+  year: number;
+  month: number;
+  type: 'all' | MediaType;
+  region: string;
+  page: number;
+};
+export type CinemaCalendarResult = {
+  results: MediaItem[];
+  page: number;
+  total_pages: number;
+  total_results: number;
+};
+
+export async function getCinemaCalendar(filters: CinemaCalendarFilters): Promise<CinemaCalendarResult> {
+  const start = new Date(Date.UTC(filters.year, filters.month, 1)).toISOString().slice(0, 10);
+  const end = new Date(Date.UTC(filters.year, filters.month + 1, 0)).toISOString().slice(0, 10);
+  const common = new URLSearchParams({
+    language: 'en-US',
+    include_adult: 'false',
+    include_video: 'false',
+    page: String(filters.page),
+  });
+  const movieParams = new URLSearchParams(common);
+  movieParams.set('release_date.gte', start);
+  movieParams.set('release_date.lte', end);
+  movieParams.set('sort_by', 'release_date.asc');
+  if (filters.region && filters.region !== 'ALL') movieParams.set('region', filters.region);
+
+  const tvParams = new URLSearchParams(common);
+  tvParams.set('first_air_date.gte', start);
+  tvParams.set('first_air_date.lte', end);
+  tvParams.set('sort_by', 'first_air_date.asc');
+
+  if (filters.type === 'movie') {
+    const data = await tmdb<CatalogResult>(`/discover/movie?${movieParams.toString()}`);
+    return { ...data, results: data.results.map(item => ({ ...item, media_type: 'movie' as const })) };
+  }
+  if (filters.type === 'tv') {
+    const data = await tmdb<CatalogResult>(`/discover/tv?${tvParams.toString()}`);
+    return { ...data, results: data.results.map(item => ({ ...item, media_type: 'tv' as const })) };
+  }
+  const [movies, shows] = await Promise.all([
+    tmdb<CatalogResult>(`/discover/movie?${movieParams.toString()}`),
+    tmdb<CatalogResult>(`/discover/tv?${tvParams.toString()}`),
+  ]);
+  const results = [
+    ...movies.results.map(item => ({ ...item, media_type: 'movie' as const })),
+    ...shows.results.map(item => ({ ...item, media_type: 'tv' as const })),
+  ].sort((a, b) => {
+    const dateA = a.release_date || a.first_air_date || '';
+    const dateB = b.release_date || b.first_air_date || '';
+    return dateA.localeCompare(dateB) || (a.title || a.name || '').localeCompare(b.title || b.name || '');
+  });
+  return {
+    results,
+    page: filters.page,
+    total_pages: Math.max(movies.total_pages, shows.total_pages),
+    total_results: movies.total_results + shows.total_results,
+  };
+}
