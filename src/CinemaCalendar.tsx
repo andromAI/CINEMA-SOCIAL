@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Film, Globe2, LoaderCircle } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Film, Globe2, LoaderCircle, Search } from 'lucide-react';
 import TmdbImage from './TmdbImage';
-import { explainTmdbError, getCinemaCalendar, getCinemaCalendarDate, imageUrl } from './api';
+import { explainTmdbError, getCinemaCalendar, getCinemaCalendarDate, imageUrl, searchMedia } from './api';
 import type { CinemaCalendarResult } from './api';
 import type { MediaItem } from './types';
 
@@ -36,6 +36,10 @@ export default function CinemaCalendar({ onOpen }: Props) {
   const [selectedItems, setSelectedItems] = useState<MediaItem[]>([]);
   const [selectedLoading, setSelectedLoading] = useState(false);
   const [selectedError, setSelectedError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<MediaItem[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
 
   useEffect(() => {
     setYearInput(String(year));
@@ -81,6 +85,26 @@ export default function CinemaCalendar({ onOpen }: Props) {
       .finally(() => { if (!cancelled) setSelectedLoading(false); });
     return () => { cancelled = true; };
   }, [selectedDate, type, region]);
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (query.length < 2) {
+      setSearchResults([]);
+      setSearchError('');
+      setSearchLoading(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setSearchLoading(true);
+      setSearchError('');
+      searchMedia(query)
+        .then(items => { if (!cancelled) setSearchResults(items.slice(0, 12)); })
+        .catch(reason => { if (!cancelled) { setSearchResults([]); setSearchError(explainTmdbError(reason)); } })
+        .finally(() => { if (!cancelled) setSearchLoading(false); });
+    }, 350);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [searchQuery]);
+
   const shiftMonth = (amount: number) => {
     const next = new Date(year, month + amount, 1);
     setYear(next.getFullYear());
@@ -117,6 +141,21 @@ export default function CinemaCalendar({ onOpen }: Props) {
         <label><Film size={15}/><select aria-label="Media type" value={type} onChange={event => { setType(event.target.value as CalendarType); setPage(1); }}><option value="all">Movies &amp; series</option><option value="movie">Movies</option><option value="tv">TV series</option></select></label>
         <label><Globe2 size={15}/><select aria-label="Release country" value={region} onChange={event => { setRegion(event.target.value); setPage(1); }}>{REGIONS.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label>
       </div>
+    </div>
+
+    <div className="cinema-calendar-search">
+      <div className="cinema-calendar-search-heading"><Search size={18}/><div><b>Find a film or series</b><span>Search a title to discover its recorded release date.</span></div></div>
+      <input aria-label="Search movie or series title" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Search by movie or series name…" />
+      {searchLoading && <div className="cinema-calendar-search-status">Searching release archive…</div>}
+      {searchError && <div className="cinema-calendar-search-status error">{searchError}</div>}
+      {!searchLoading && searchQuery.trim().length >= 2 && !searchError && searchResults.length === 0 && <div className="cinema-calendar-search-status">No matching titles found.</div>}
+      {searchResults.length > 0 && <div className="cinema-calendar-search-results">
+        {searchResults.map(item => <button key={item.media_type + '-' + item.id} onClick={() => onOpen(item)}>
+          <span className="cinema-calendar-search-poster">{item.poster_path ? <TmdbImage src={imageUrl(item.poster_path,'w92')} alt={titleOf(item)} loading="lazy"/> : <Film size={17}/>}</span>
+          <span><b>{titleOf(item)}</b><small>{item.media_type === 'tv' ? 'TV series' : 'Movie'} · {dateOf(item) ? formatDate(dateOf(item)) : 'Release date not listed'}</small></span>
+          <ChevronRight size={15}/>
+        </button>)}
+      </div>}
     </div>
 
     <div className="cinema-calendar-layout">
